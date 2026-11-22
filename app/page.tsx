@@ -2,6 +2,7 @@ import Link from "next/link";
 import { GiftVisual } from "@/components/gift-visual";
 import { SiteHeader } from "@/components/site-header";
 import { FEATURES, type FeatureType } from "@/lib/features";
+import { getGiftCounts } from "@/lib/gifts";
 
 const cardOrder: FeatureType[] = ["krathong", "xmas", "bouquet", "tarot", "booth", "deeptalk"];
 const labels: Record<FeatureType, { title: string; action: string; detail: string }> = {
@@ -16,11 +17,12 @@ const labels: Record<FeatureType, { title: string; action: string; detail: strin
 const questions = [
   { question: "ตอนนี้เริ่มเล่นอะไรได้บ้าง?", answer: "ลองแต่งชุดการ์ด deeptalk ได้เลย เลือกหมวดความรัก เพื่อน หรือครอบครัว ใส่ชื่อและข้อความ แล้วเปิดการ์ดในตัวอย่างได้ ส่วนของขวัญประเภทอื่นกำลังเตรียมให้ใช้งาน" },
   { question: "ต้องโหลดแอปไหม?", answer: "เปิดผ่านเบราว์เซอร์ได้เลย ทั้งบนมือถือ แท็บเล็ต และคอมพิวเตอร์" },
-  { question: "ลองดูแบบที่คนรับจะเห็นได้ไหม?", answer: "ได้ ลองเปิดของขวัญตัวอย่างจากเมนูด้านบน หรือดูตัวอย่างสดขณะเลือกการ์ดคำถามในหน้าชวนคุยกัน" },
-  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "ฟีเจอร์บันทึกและสร้างลิงก์ส่วนตัวยังไม่เปิดให้ใช้งาน ตอนนี้คุณสามารถแต่งชุดคำถามและทดลองเปิดการ์ดได้ก่อน" },
+  { question: "ลองดูแบบที่คนรับจะเห็นได้ไหม?", answer: "ได้ ดูตัวอย่างสดแบบที่ผู้รับจะเห็นได้ทันทีขณะเลือกการ์ดคำถามในหน้าชวนคุยกัน ก่อนกดสร้างลิงก์ส่งต่อ" },
+  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "สร้างลิงก์และ QR Code สำหรับการ์ด deeptalk ได้แล้ววันนี้ ส่วนของขวัญและกิจกรรมประเภทอื่นกำลังทยอยเปิดให้ใช้งาน" },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const counts = await getGiftCounts();
   return <>
     <SiteHeader />
     <main id="main-content" className="home-main">
@@ -32,11 +34,17 @@ export default function HomePage() {
         {cardOrder.map(type => {
           const feature = FEATURES.find(item => item.type === type)!;
           const copy = labels[type];
+          const count = counts[type] ?? 0;
           return <Link key={type} href={`/create/${type}`} className={`gift-tile gift-tile--${type}`} aria-label={`${copy.action} — ${feature.name}`}>
             <GiftVisual type={type} />
             <div className="gift-tile-content">
               <h2>{copy.title}</h2><p>{copy.detail}</p>
               <div className="gift-tile-bottom">
+                {count > 0 ? (
+                  <span className="gift-status">
+                    ส่งต่อแล้ว <strong className="font-semibold tabular-nums">{count.toLocaleString("th-TH")}</strong> ชิ้น
+                  </span>
+                ) : null}
                 <span className={`gift-status ${type === "deeptalk" ? "gift-status--ready" : ""}`}>{type === "deeptalk" ? "ลองแต่งและเปิดการ์ดได้แล้ว" : "กำลังเตรียมให้ใช้งาน"}</span>
                 <span className="gift-tile-action">{copy.action}</span>
               </div>
@@ -52,7 +60,7 @@ export default function HomePage() {
           </details>)}</div>
         </div>
         <aside className="home-invitation"><h2>เริ่มจากบทสนทนาดี ๆ</h2><p>ไม่ต้องรอวันพิเศษ บางทีแค่มีเวลาฟังกัน<br className="hidden sm:block" />ก็เป็นของขวัญที่ดีแล้ว</p>
-          <Link href="/g/demo-deeptalk-love" className="paper-button paper-button--ghost paper-button--md">ลองเปิดการ์ดตัวอย่าง</Link>
+          <Link href="/create/deeptalk" className="paper-button paper-button--ghost paper-button--md">ลองแต่งการ์ดคำถาม</Link>
         </aside>
       </section>
       <footer className="site-footer"><Link href="/" className="footer-wordmark">paradisefest</Link><span>ทำด้วยใจ ส่งให้คนสำคัญ</span></footer>

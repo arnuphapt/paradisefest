@@ -1,5 +1,10 @@
-import type { DeeptalkCategoryId } from "@/content/deeptalk";
-import type { FeatureType } from "@/lib/features";
+import { cacheLife, cacheTag } from "next/cache";
+import {
+  getDeeptalkCategory,
+  type DeeptalkCategoryId,
+} from "@/content/deeptalk";
+import { getFeatureByType, type FeatureType } from "@/lib/features";
+import { createSupabaseServerClient } from "@/lib/supabase";
 
 export interface DeeptalkPayload {
   category: DeeptalkCategoryId;
@@ -23,49 +28,126 @@ export interface DeeptalkGift extends GiftBase {
 
 export type Gift = DeeptalkGift;
 
-export const SAMPLE_GIFTS: readonly Gift[] = [
-  {
-    id: "sample-1",
-    slug: "demo-deeptalk-love",
+interface GiftRow {
+  id: string;
+  slug: string;
+  type: string;
+  payload: unknown;
+  title: string | null;
+  message: string | null;
+  sender_name: string | null;
+  created_at: string;
+  opened_at: string | null;
+}
+
+const SLUG_PATTERN = /^[a-zA-Z0-9_-]{3,64}$/;
+
+export function isValidGiftSlug(slug: string): boolean {
+  return SLUG_PATTERN.test(slug);
+}
+
+export type GiftCounts = Partial<Record<FeatureType, number>>;
+
+function parseDeeptalkPayload(raw: unknown): DeeptalkPayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+
+  const record = raw as Record<string, unknown>;
+  if (typeof record.category !== "string" || !Array.isArray(record.questionIds)) {
+    return null;
+  }
+
+  const category = getDeeptalkCategory(record.category);
+  if (!category) {
+    return null;
+  }
+
+  const questionIds = record.questionIds.filter(
+    (item): item is string => typeof item === "string"
+  );
+
+  return {
+    category: category.id,
+    questionIds,
+  };
+}
+
+function mapGiftRow(row: GiftRow): Gift | null {
+  if (row.type !== "deeptalk") {
+    return null;
+  }
+
+  const payload = parseDeeptalkPayload(row.payload);
+  if (!payload) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    slug: row.slug,
     type: "deeptalk",
-    title: "การ์ดคำถามสำหรับคืนวันหยุด",
-    message:
-      "อยากชวนมานั่งคุยกันช้าๆ โดยไม่ต้องรีบ เปิดทีละใบแล้วเล่าให้ฟังหน่อยนะ",
-    sender_name: "ฟ้า",
-    created_at: "2026-11-21T12:00:00.000Z",
-    payload: {
-      category: "love",
-      questionIds: [
-        "love-1",
-        "love-2",
-        "love-3",
-        "love-4",
-        "love-5",
-        "love-6",
-      ],
-    },
-  },
-  {
-    id: "sample-2",
-    slug: "demo-deeptalk-friends",
-    type: "deeptalk",
-    title: "ชุดคำถามวงเพื่อนสนิท",
-    message: "เจอกันคืนนี้ห้ามตอบสั้นๆ นะ เปิดการ์ดแล้วตอบให้ครบทุกใบเลย",
-    sender_name: "นนท์",
-    created_at: "2026-11-21T12:00:00.000Z",
-    payload: {
-      category: "friends",
-      questionIds: [
-        "friends-1",
-        "friends-2",
-        "friends-3",
-        "friends-4",
-        "friends-5",
-      ],
-    },
-  },
-];
+    title: row.title ?? "",
+    message: row.message ?? "",
+    sender_name: row.sender_name ?? "",
+    created_at: row.created_at,
+    payload,
+  };
+}
+
+async function fetchCachedGift(slug: string): Promise<Gift | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("gifts", `gift:${slug}`);
+
+  const supabase = createSupabaseServerClient();
+  const { data, error } = await supabase
+    .rpc("get_gift", { p_slug: slug })
+    .maybeSingle<GiftRow>();
+
+  if (error) {
+    throw new Error(`Failed to load gift: ${error.message}`);
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return mapGiftRow(data);
+}
 
 export async function getGift(slug: string): Promise<Gift | null> {
-  return SAMPLE_GIFTS.find((gift) => gift.slug === slug) ?? null;
+  if (!isValidGiftSlug(slug)) {
+    return null;
+  }
+
+  return fetchCachedGift(slug);
+}
+
+export async function getGiftCounts(): Promise<GiftCounts> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("gift-counts");
+
+  try {
+    const supabase = createSupabaseServerClient();
+    const { data, error } = await supabase.rpc("gift_counts");
+    if (error || !Array.isArray(data)) {
+      return {};
+    }
+
+    const counts: GiftCounts = {};
+    for (const row of data as Array<{ type?: unknown; total?: unknown }>) {
+      if (typeof row.type !== "string" || !getFeatureByType(row.type)) {
+        continue;
+      }
+      const total = Number(row.total);
+      if (Number.isFinite(total) && total > 0) {
+        counts[row.type as FeatureType] = total;
+      }
+    }
+    return counts;
+  } catch {
+    return {};
+  }
 }

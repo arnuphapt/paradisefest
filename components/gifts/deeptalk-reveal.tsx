@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { markGiftOpenedAction } from "@/app/g/[slug]/actions";
 import { Button } from "@/components/ui/button";
 import { getDeeptalkCategory } from "@/content/deeptalk";
 import type { DeeptalkGift } from "@/lib/gifts";
@@ -9,6 +10,7 @@ import { DeeptalkCard } from "./deeptalk-card";
 export interface DeeptalkRevealProps {
   gift: DeeptalkGift;
   keyboardScope?: "global" | "container";
+  trackOpen?: boolean;
 }
 
 function shouldIgnoreArrowKey(event: KeyboardEvent): boolean {
@@ -27,6 +29,7 @@ function shouldIgnoreArrowKey(event: KeyboardEvent): boolean {
 export function DeeptalkReveal({
   gift,
   keyboardScope = "container",
+  trackOpen = false,
 }: DeeptalkRevealProps) {
   const category = getDeeptalkCategory(gift.payload.category);
   const questions = (category?.questions ?? []).filter((q) =>
@@ -35,6 +38,15 @@ export function DeeptalkReveal({
 
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const openedSentRef = useRef(false);
+
+  const handleFlip = () => {
+    if (!flipped && trackOpen && !openedSentRef.current) {
+      openedSentRef.current = true;
+      void markGiftOpenedAction(gift.slug).catch(() => {});
+    }
+    setFlipped((prev) => !prev);
+  };
 
   const total = questions.length;
   const safeIndex = total > 0 ? Math.min(index, total - 1) : 0;
@@ -126,7 +138,7 @@ export function DeeptalkReveal({
             index={safeIndex}
             total={total}
             flipped={flipped}
-            onFlip={() => setFlipped((prev) => !prev)}
+            onFlip={handleFlip}
           />
 
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -149,7 +161,7 @@ export function DeeptalkReveal({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setFlipped((prev) => !prev)}
+              onClick={handleFlip}
             >
               {flipped ? "คว่ำการ์ด" : "เปิดคำถาม"}
             </Button>

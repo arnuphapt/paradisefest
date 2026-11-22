@@ -7,7 +7,7 @@ export function SiteHeader() {
     </div>
     <nav className="site-nav" aria-label="เมนูหลัก">
       <Link href="/create/deeptalk">ชวนคุยกัน</Link>
-      <Link href="/g/demo-deeptalk-love">ลองเปิดของขวัญ</Link>
+      <Link href="/#faq-title">คำถามที่พบบ่อย</Link>
     </nav>
   </header>;
 }

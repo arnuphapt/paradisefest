@@ -1,10 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useActionState, useEffect, useMemo, useState } from "react";
+import {
+  createDeeptalkGift,
+  type CreateDeeptalkState,
+} from "@/app/create/deeptalk/actions";
+import { ShareSheet } from "@/components/share-sheet";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
+import { toast } from "@/components/ui/toast";
 import {
   DEEPTALK_CONTENT,
   getDeeptalkCategory,
@@ -12,6 +19,8 @@ import {
 } from "@/content/deeptalk";
 import type { DeeptalkGift } from "@/lib/gifts";
 import { DeeptalkReveal } from "./deeptalk-reveal";
+
+const INITIAL_STATE: CreateDeeptalkState = { status: "idle" };
 
 function buildDefaultSelection(): Record<DeeptalkCategoryId, string[]> {
   return {
@@ -30,6 +39,30 @@ export function DeeptalkCreator() {
   const [message, setMessage] = useState(
     "เปิดทีละใบแล้วเล่าให้ฟังหน่อยนะว่าคิดยังไง"
   );
+  const [dismissedSlug, setDismissedSlug] = useState<string | null>(null);
+  const [state, formAction, pending] = useActionState(
+    createDeeptalkGift,
+    INITIAL_STATE
+  );
+
+  useEffect(() => {
+    if (state.status === "error") {
+      void toast({
+        tone: "error",
+        title: "สร้างลิงก์ไม่สำเร็จ",
+        message: state.error,
+      });
+    } else if (state.status === "success") {
+      void toast({
+        tone: "ok",
+        title: "สร้างการ์ดคำถามแล้ว",
+        message: "พร้อมส่งลิงก์หรือ QR Code ให้คนสำคัญของคุณได้เลย",
+      });
+    }
+  }, [state]);
+
+  const createdGift =
+    state.status === "success" && state.slug !== dismissedSlug ? state : null;
 
   const activeCategory = useMemo(
     () => getDeeptalkCategory(categoryId) ?? DEEPTALK_CONTENT.categories[0],
@@ -89,6 +122,8 @@ export function DeeptalkCreator() {
                     <label className="flex cursor-pointer items-start gap-3 border-theme border-border bg-surface p-3 text-sm leading-relaxed text-foreground rounded-control transition-colors hover:border-border-strong">
                       <input
                         type="checkbox"
+                        name="questionIds"
+                        value={q.id}
                         checked={checked}
                         onChange={() => toggleQuestion(category.id, q.id)}
                         className="mt-1 h-4 w-4 shrink-0 accent-[var(--theme-accent)]"
@@ -122,63 +157,105 @@ export function DeeptalkCreator() {
   return (
     <div className="creator-workspace">
       <div className="creator-settings space-y-6">
-        <Card>
-          <div className="space-y-6">
-            <div>
-              <h2 className="font-display text-lg font-bold text-foreground">
-                เลือกหมวดคำถาม
-              </h2>
-              <div className="mt-3">
-                <Tabs
-                  items={tabItems}
-                  value={categoryId}
-                  onValueChange={(next) =>
-                    setCategoryId(next as DeeptalkCategoryId)
-                  }
-                />
+        {createdGift ? (
+          <Card>
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <h2 className="font-display text-xl font-bold text-foreground">
+                  สร้างของขวัญเรียบร้อยแล้ว
+                </h2>
+                <p className="text-sm leading-relaxed text-muted">
+                  ส่งลิงก์หรือดาวน์โหลด QR Code จากปุ่มแชร์ด้านล่าง
+                  หรือลองเปิดหน้าของขวัญที่สร้างไว้ได้เลย
+                </p>
               </div>
-            </div>
-
-            <div className="space-y-4">
-              <h2 className="font-display text-lg font-bold text-foreground">
-                เขียนถึงคนสำคัญ
-              </h2>
-              <Input
-                label="ชื่อผู้ส่ง"
-                name="sender_name"
-                placeholder="เช่น ฟ้า หรือ พี่นนท์"
-                value={senderName}
-                onChange={setSenderName}
-              />
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="deeptalk-message"
-                  className="text-xs font-semibold tracking-wider text-muted uppercase"
+              <div className="flex flex-wrap items-center gap-3">
+                <ShareSheet
+                  path={`/g/${createdGift.slug}`}
+                  title={createdGift.title}
+                  fileName={`paradisefest-${createdGift.slug}-qr`}
+                />
+                <Link
+                  href={`/g/${createdGift.slug}`}
+                  className="paper-button paper-button--primary paper-button--sm"
                 >
-                  ข้อความถึงผู้รับ
-                </label>
-                <textarea
-                  id="deeptalk-message"
-                  rows={3}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="เขียนข้อความสั้นๆ ก่อนเริ่มเปิดการ์ด..."
-                  className="w-full border-theme border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-muted/70 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                />
+                  เปิดหน้าของขวัญ
+                </Link>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDismissedSlug(createdGift.slug)}
+                >
+                  สร้างชุดใหม่อีกครั้ง
+                </Button>
               </div>
             </div>
+          </Card>
+        ) : (
+          <Card>
+            <form action={formAction} className="space-y-6">
+              <input type="hidden" name="category" value={categoryId} />
+              <div>
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  เลือกหมวดคำถาม
+                </h2>
+                <div className="mt-3">
+                  <Tabs
+                    items={tabItems}
+                    value={categoryId}
+                    onValueChange={(next) =>
+                      setCategoryId(next as DeeptalkCategoryId)
+                    }
+                  />
+                </div>
+              </div>
 
-            <div className="space-y-2 border-t-2 border-border pt-5">
-              <Button variant="primary" size="lg" disabled>
-                สร้างลิงก์ของขวัญ
-              </Button>
-              <p className="text-xs leading-relaxed text-muted">
-                ยังไม่เปิดให้สร้างลิงก์ส่วนตัว ตอนนี้ลองแต่งชุดคำถาม
-                และเปิดการ์ดในตัวอย่างได้เลย
-              </p>
-            </div>
-          </div>
-        </Card>
+              <div className="space-y-4">
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  เขียนถึงคนสำคัญ
+                </h2>
+                <Input
+                  label="ชื่อผู้ส่ง"
+                  name="sender_name"
+                  placeholder="เช่น ฟ้า หรือ พี่นนท์"
+                  maxLength={60}
+                  required
+                  value={senderName}
+                  onChange={setSenderName}
+                />
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="deeptalk-message"
+                    className="text-xs font-semibold tracking-wider text-muted uppercase"
+                  >
+                    ข้อความถึงผู้รับ
+                  </label>
+                  <textarea
+                    id="deeptalk-message"
+                    name="message"
+                    rows={3}
+                    maxLength={500}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="เขียนข้อความสั้นๆ ก่อนเริ่มเปิดการ์ด..."
+                    className="w-full border-theme border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-muted/70 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t-2 border-border pt-5">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  disabled={pending}
+                >
+                  {pending ? "กำลังสร้างลิงก์..." : "สร้างลิงก์ของขวัญ"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        )}
       </div>
 
       <section

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { getDeeptalkCategory } from "@/content/deeptalk";
-import { getGift, SAMPLE_GIFTS } from "@/lib/gifts";
+import { getGift } from "@/lib/gifts";
 
 export const alt = "paradisefest gift preview";
 export const size = {
@@ -18,12 +18,6 @@ const chakraRegular = await readFile(
 const chakraBold = await readFile(
   join(process.cwd(), "assets/fonts/ChakraPetch-Bold.ttf")
 );
-
-export function generateStaticParams() {
-  return SAMPLE_GIFTS.map((gift) => ({
-    slug: gift.slug,
-  }));
-}
 
 export default async function Image({
   params,
