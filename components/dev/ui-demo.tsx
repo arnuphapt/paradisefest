@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -16,27 +15,26 @@ const DEMO_TABS: readonly TabItem[] = [
     content: (
       <p className="text-sm leading-relaxed text-muted">
         ทุกหน้าใน paradisefest เรียกใช้คอมโพเนนต์จาก components/ui/ ชุดเดียวกัน
-        และสลับหน้าตาตาม data-theme อัตโนมัติ
       </p>
     ),
   },
   {
-    value: "pixel",
-    label: "ธีม Pixel",
+    value: "system",
+    label: "ระบบดีไซน์",
     content: (
       <p className="text-sm leading-relaxed text-muted">
-        เมื่อโหลดในเบราว์เซอร์ piixpal จะอัปเกรดเป็นเว็บคอมโพเนนต์แบบ WebGL
-        และ DOM คลาสสิกพร้อมคงความเข้าถึงได้ของปุ่มและฟอร์ม
+        ใช้ CSS variables ใน :root ร่วมกับ Tailwind v4 และคลาสเฉพาะของ
+        paradisefest เพื่อรักษาโทนสีและระยะห่างให้สม่ำเสมอ
       </p>
     ),
   },
   {
-    value: "fallback",
-    label: "SSR Fallback",
+    value: "a11y",
+    label: "การเข้าถึง",
     content: (
       <p className="text-sm leading-relaxed text-muted">
-        ก่อน JS ทำงานหรือเมื่อไม่มี WebGL หน้าเว็บยังคงแสดงผลด้วย CSS variables
-        ของธีมและใช้งานคีย์บอร์ดได้ครบถ้วน
+        คอมโพเนนต์ใช้ Native HTML element พร้อมโฟกัสที่ชัดเจน
+        และรองรับการนำทางด้วยคีย์บอร์ดครบถ้วน
       </p>
     ),
   },
@@ -72,7 +70,6 @@ export function UiDemo() {
             components/ui/
           </p>
         </div>
-        <ThemeSwitcher />
       </header>
 
       <section aria-labelledby="demo-buttons" className="space-y-4">
@@ -94,16 +91,15 @@ export function UiDemo() {
           </Button>
           <Button
             variant="secondary"
-            pal="bitbug"
             onClick={() =>
               void toast({
                 tone: "ok",
-                title: "Piixpal Button",
-                message: "พร้อมเจ้าแมลง bitbug บนปุ่ม",
+                title: "Secondary Button",
+                message: "กดปุ่มรองสำเร็จ",
               })
             }
           >
-            ปุ่มรอง + Pal
+            ปุ่มรอง (Secondary)
           </Button>
           <Button variant="ghost" size="sm">
             ปุ่ม Ghost (เล็ก)
@@ -190,7 +186,7 @@ export function UiDemo() {
               void toast({
                 tone: "warn",
                 title: "แจ้งเตือนทดสอบ",
-                message: "Piixpal Toast พร้อมแถบฟิวส์จับเวลา",
+                message: "ตัวอย่างข้อความแจ้งเตือนระดับ Warn",
               })
             }
           >

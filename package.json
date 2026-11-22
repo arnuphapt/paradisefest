@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "next": "16.4.6",
-    "piixpal": "github:diiviikk5/Piixpal#916d24bd02e46f027d5224484145182d4c2c1a19",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "uqr": "^0.1.3"

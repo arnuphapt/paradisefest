@@ -1,14 +1,27 @@
 "use client";
 
-import {
-  PixelButton,
-  type PixelButtonProps,
-} from "@/components/themes/pixel/button";
-import { useActiveTheme } from "./use-active-theme";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-export type ButtonProps = PixelButtonProps;
+export interface ButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
+  variant?: "primary" | "secondary" | "ghost";
+  size?: "sm" | "md" | "lg";
+  type?: "button" | "submit" | "reset";
+  children: ReactNode;
+}
 
-export function Button(props: ButtonProps) {
-  const theme = useActiveTheme();
-  return <PixelButton {...props} isNight={theme === "pixel-night"} />;
+export function Button({
+  variant = "primary",
+  size = "md",
+  type = "button",
+  className = "",
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      {...props}
+      type={type}
+      className={`paper-button paper-button--${variant} paper-button--${size} ${className}`}
+    />
+  );
 }

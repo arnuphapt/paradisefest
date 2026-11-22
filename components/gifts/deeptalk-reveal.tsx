@@ -91,7 +91,7 @@ export function DeeptalkReveal({
           : undefined
       }
     >
-      <header className="border-theme border-border-strong bg-surface p-6 rounded-card shadow-card">
+      <header className="gift-note border-theme border-border-strong bg-surface p-6 rounded-card shadow-card">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm font-semibold text-accent">
             จาก {gift.sender_name || "เพื่อนคนหนึ่ง"}

@@ -1,11 +1,23 @@
 "use client";
 
-import { PixelCard, type PixelCardProps } from "@/components/themes/pixel/card";
-import { useActiveTheme } from "./use-active-theme";
+import type { ReactNode } from "react";
 
-export type CardProps = PixelCardProps;
+export interface CardProps {
+  children: ReactNode;
+  interactive?: boolean;
+  className?: string;
+}
 
-export function Card(props: CardProps) {
-  const theme = useActiveTheme();
-  return <PixelCard {...props} isNight={theme === "pixel-night"} />;
+export function Card({
+  children,
+  interactive = false,
+  className = "",
+}: CardProps) {
+  return (
+    <div
+      className={`paper-card ${interactive ? "paper-card--interactive" : ""} ${className}`}
+    >
+      {children}
+    </div>
+  );
 }

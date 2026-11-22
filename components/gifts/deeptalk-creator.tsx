@@ -120,13 +120,13 @@ export function DeeptalkCreator() {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-      <div className="space-y-6 lg:col-span-6">
+    <div className="creator-workspace">
+      <div className="creator-settings space-y-6">
         <Card>
           <div className="space-y-6">
             <div>
               <h2 className="font-display text-lg font-bold text-foreground">
-                1. เลือกหมวดคำถาม
+                เลือกหมวดคำถาม
               </h2>
               <div className="mt-3">
                 <Tabs
@@ -141,7 +141,7 @@ export function DeeptalkCreator() {
 
             <div className="space-y-4">
               <h2 className="font-display text-lg font-bold text-foreground">
-                2. ชื่อผู้ส่งและข้อความ
+                เขียนถึงคนสำคัญ
               </h2>
               <Input
                 label="ชื่อผู้ส่ง"
@@ -173,8 +173,8 @@ export function DeeptalkCreator() {
                 สร้างลิงก์ของขวัญ
               </Button>
               <p className="text-xs leading-relaxed text-muted">
-                ยังไม่สามารถบันทึกลิงก์ได้ในตอนนี้ — จะเปิดให้สร้างและแชร์ลิงก์
-                /g/[slug] เมื่อเชื่อมต่อฐานข้อมูลแล้ว
+                ยังไม่เปิดให้สร้างลิงก์ส่วนตัว ตอนนี้ลองแต่งชุดคำถาม
+                และเปิดการ์ดในตัวอย่างได้เลย
               </p>
             </div>
           </div>
@@ -183,13 +183,13 @@ export function DeeptalkCreator() {
 
       <section
         aria-label="ตัวอย่างหน้าผู้รับ"
-        className="space-y-4 lg:col-span-6"
+        className="creator-preview"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold text-foreground">
-            ตัวอย่างหน้าผู้รับ (Preview)
+        <div className="creator-preview-label">
+          <h2>
+            แบบที่เขาจะเห็น
           </h2>
-          <span className="text-xs text-muted">ลองคลิกเปิดไพ่ได้เลย</span>
+          <span>แตะการ์ดเพื่อเปิดอ่าน</span>
         </div>
         <DeeptalkReveal
           key={`${categoryId}-${selectedIds.length}`}

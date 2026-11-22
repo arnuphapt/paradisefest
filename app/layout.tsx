@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
-import { Chakra_Petch, Geist_Mono, Pixelify_Sans } from "next/font/google";
+import { Anuphan, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/toast";
-import { DEFAULT_THEME, getThemeInitScript } from "@/lib/theme";
 import "./globals.css";
 
-const pixelifySans = Pixelify_Sans({
-  variable: "--font-pixel-latin",
-  subsets: ["latin"],
-});
-
-const chakraPetch = Chakra_Petch({
-  variable: "--font-pixel-thai",
-  weight: ["400", "500", "600", "700"],
+const anuphan = Anuphan({
+  variable: "--font-sans-thai",
   subsets: ["thai", "latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -34,16 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="th"
-      data-theme={DEFAULT_THEME}
-      suppressHydrationWarning
-      className={`${pixelifySans.variable} ${chakraPetch.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${anuphan.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{ __html: getThemeInitScript() }}
-        />
-      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
+        <a href="#main-content" className="skip-link">ข้ามไปเนื้อหา</a>
         {children}
         <Toaster />
       </body>
