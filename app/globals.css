@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="pixel"] {
+  --theme-bg: #f5edd6;
+  --theme-surface: #fffbf0;
+  --theme-fg: #1c1829;
+  --theme-muted: #4e4663;
+  --theme-accent: #c42847;
+  --theme-accent-fg: #ffffff;
+  --theme-accent-soft: #fde8ec;
+  --theme-border: #d5c7a3;
+  --theme-border-strong: #1c1829;
+
+  --theme-border-width: 2px;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+
+  --theme-shadow-card: 4px 4px 0 0 #1c1829;
+  --theme-shadow-hover: 6px 6px 0 0 #1c1829;
+
+  --theme-font-sans: var(--font-pixel-latin), var(--font-pixel-thai), sans-serif;
+  --theme-font-display: var(--font-pixel-latin), var(--font-pixel-thai), sans-serif;
+  --theme-font-mono: var(--font-geist-mono), monospace;
+}
+
+[data-theme="pixel-night"] {
+  --theme-bg: #131122;
+  --theme-surface: #1d1a33;
+  --theme-fg: #f4f0ff;
+  --theme-muted: #b8b0d4;
+  --theme-accent: #ff7a98;
+  --theme-accent-fg: #131122;
+  --theme-accent-soft: #2d254d;
+  --theme-border: #3c345e;
+  --theme-border-strong: #e6defc;
+
+  --theme-border-width: 2px;
+  --theme-radius-card: 0px;
+  --theme-radius-control: 0px;
+
+  --theme-shadow-card: 4px 4px 0 0 #090812;
+  --theme-shadow-hover: 6px 6px 0 0 #090812;
+
+  --theme-font-sans: var(--font-pixel-latin), var(--font-pixel-thai), sans-serif;
+  --theme-font-display: var(--font-pixel-latin), var(--font-pixel-thai), sans-serif;
+  --theme-font-mono: var(--font-geist-mono), monospace;
+}
+
+@theme inline {
+  --color-background: var(--theme-bg);
+  --color-surface: var(--theme-surface);
+  --color-foreground: var(--theme-fg);
+  --color-muted: var(--theme-muted);
+  --color-accent: var(--theme-accent);
+  --color-accent-foreground: var(--theme-accent-fg);
+  --color-accent-soft: var(--theme-accent-soft);
+  --color-border: var(--theme-border);
+  --color-border-strong: var(--theme-border-strong);
+
+  --radius-card: var(--theme-radius-card);
+  --radius-control: var(--theme-radius-control);
+
+  --shadow-card: var(--theme-shadow-card);
+  --shadow-card-hover: var(--theme-shadow-hover);
+
+  --font-sans: var(--theme-font-sans);
+  --font-display: var(--theme-font-display);
+  --font-mono: var(--theme-font-mono);
+}
+
+@utility border-theme {
+  border-width: var(--theme-border-width);
+}
+
+body {
+  background: var(--theme-bg);
+  color: var(--theme-fg);
+  font-family: var(--theme-font-sans);
+}
+
+::selection {
+  background-color: var(--theme-accent);
+  color: var(--theme-accent-fg);
+}
