@@ -43,11 +43,14 @@ export default async function Image({
           width: "100%",
           height: "100%",
           display: "flex",
-          backgroundColor: "#f5edd6",
-          padding: 48,
+          position: "relative",
+          backgroundColor: "#fdfdfb",
+          padding: 56,
           fontFamily: "Chakra Petch",
         }}
       >
+        <div style={{ position: "absolute", left: 28, top: 64, width: 520, height: 470, backgroundColor: "#e0452b", transform: "rotate(-4deg)", borderRadius: 8 }} />
+        <div style={{ position: "absolute", right: 24, bottom: 40, width: 460, height: 400, backgroundColor: "#2747c9", transform: "rotate(3deg)", borderRadius: 8 }} />
         <div
           style={{
             width: "100%",
@@ -55,9 +58,11 @@ export default async function Image({
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            backgroundColor: "#fffbf0",
-            border: "6px solid #1c1829",
-            boxShadow: "12px 12px 0 0 #1c1829",
+            backgroundColor: "#ffffff",
+            transform: "rotate(-1.2deg)",
+            boxShadow: "0 24px 40px -12px rgba(29,26,23,0.35), 0 2px 3px rgba(29,26,23,0.3)",
+            border: "2px solid #d5def2",
+            borderRadius: 6,
             padding: 52,
           }}
         >
@@ -72,9 +77,10 @@ export default async function Image({
               style={{
                 display: "flex",
                 alignItems: "center",
-                backgroundColor: "#1c1829",
-                color: "#fffbf0",
-                padding: "10px 22px",
+                backgroundColor: "rgba(245,163,199,0.85)",
+                color: "#1d1a17",
+                transform: "rotate(-2deg)",
+                padding: "10px 26px",
                 fontSize: 28,
                 fontWeight: 700,
               }}
@@ -85,9 +91,11 @@ export default async function Image({
               style={{
                 display: "flex",
                 alignItems: "center",
-                backgroundColor: "#fde8ec",
-                border: "3px solid #1c1829",
-                color: "#c42847",
+                backgroundColor: "#fbfaf6",
+                border: "4px solid #b3301a",
+                borderRadius: 8,
+                transform: "rotate(4deg)",
+                color: "#b3301a",
                 padding: "8px 20px",
                 fontSize: 24,
                 fontWeight: 700,
@@ -110,7 +118,7 @@ export default async function Image({
                 fontSize: 58,
                 fontWeight: 700,
                 lineHeight: 1.2,
-                color: "#1c1829",
+                color: "#1d1a17",
               }}
             >
               {gift.title || "ของขวัญพิเศษสำหรับคุณ"}
@@ -122,7 +130,7 @@ export default async function Image({
                   fontSize: 28,
                   fontWeight: 400,
                   lineHeight: 1.45,
-                  color: "#4e4663",
+                  color: "#5b5249",
                 }}
               >
                 {gift.message.length > 95
@@ -137,7 +145,7 @@ export default async function Image({
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              borderTop: "4px solid #d5c7a3",
+              borderTop: "4px dashed #b9c6ea",
               paddingTop: 24,
             }}
           >
@@ -146,7 +154,7 @@ export default async function Image({
                 display: "flex",
                 fontSize: 30,
                 fontWeight: 700,
-                color: "#c42847",
+                color: "#b3301a",
               }}
             >
               {`จาก ${gift.sender_name}`}
@@ -156,7 +164,7 @@ export default async function Image({
                 display: "flex",
                 fontSize: 24,
                 fontWeight: 400,
-                color: "#4e4663",
+                color: "#5b5249",
               }}
             >
               แตะเพื่อเปิดการ์ดคำถาม

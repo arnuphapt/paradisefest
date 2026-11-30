@@ -43,7 +43,7 @@ export function Tabs({
 
   return (
     <div className={className}>
-      <div role="tablist" aria-label="หมวดคำถาม" className="paper-tabs">
+      <div role="tablist" aria-label="หมวดคำถาม" className="index-tabs">
         {items.map((item, index) => (
           <button
             key={item.value}
@@ -79,7 +79,7 @@ export function Tabs({
         id={`${baseId}-panel`}
         role="tabpanel"
         aria-labelledby={`${baseId}-tab-${items[activeIndex]?.value}`}
-        className="pt-5"
+        className="index-tabpanel"
       >
         {items[activeIndex]?.content}
       </div>

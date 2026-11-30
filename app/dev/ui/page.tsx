@@ -14,15 +14,14 @@ export default function DevUiPage() {
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-12 sm:px-8 sm:py-16">
-        <div className="mb-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            ← กลับหน้าหลัก
-          </Link>
+        <div className="sheet px-6 py-8 sm:px-10">
+          <div className="mb-8">
+            <Link href="/" className="link-ink inline-flex items-center gap-1.5 text-sm">
+              กลับหน้าหลัก
+            </Link>
+          </div>
+          <UiDemo />
         </div>
-        <UiDemo />
       </main>
     </div>
   );

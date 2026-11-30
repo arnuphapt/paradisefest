@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anuphan, Geist_Mono } from "next/font/google";
+import { Anuphan, Geist_Mono, Sriracha } from "next/font/google";
 import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 
@@ -9,7 +9,14 @@ const anuphan = Anuphan({
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const sriracha = Sriracha({
+  variable: "--font-display-thai",
+  subsets: ["thai", "latin"],
+  weight: "400",
+  display: "swap",
+});
+
+const geistMono =Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
@@ -28,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="th"
-      className={`${anuphan.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${anuphan.variable} ${sriracha.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         <a href="#main-content" className="skip-link">ข้ามไปเนื้อหา</a>

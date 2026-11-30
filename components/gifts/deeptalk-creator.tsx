@@ -1,12 +1,15 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import {
   createDeeptalkGift,
   type CreateDeeptalkState,
 } from "@/app/create/deeptalk/actions";
+import { Scrap } from "@/components/gift-visual";
 import { ShareSheet } from "@/components/share-sheet";
+import { Tape } from "@/components/tape";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -99,7 +102,7 @@ export function DeeptalkCreator() {
         label: category.label,
         content: (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 text-xs text-muted">
+            <div className="flex items-center justify-between gap-2 text-sm text-muted">
               <span>
                 เลือกคำถามที่อยากส่ง ({ids.length} / {category.questions.length}{" "}
                 ข้อ)
@@ -108,25 +111,24 @@ export function DeeptalkCreator() {
                 <button
                   type="button"
                   onClick={() => selectAllInCategory(category.id)}
-                  className="font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="link-ink min-h-9 px-1"
                 >
                   เลือกทั้งหมด
                 </button>
               ) : null}
             </div>
-            <ul className="space-y-2">
+            <ul>
               {category.questions.map((q) => {
                 const checked = ids.includes(q.id);
                 return (
                   <li key={q.id}>
-                    <label className="flex cursor-pointer items-start gap-3 border-theme border-border bg-surface p-3 text-sm leading-relaxed text-foreground rounded-control transition-colors hover:border-border-strong">
+                    <label className="question-row">
                       <input
                         type="checkbox"
                         name="questionIds"
                         value={q.id}
                         checked={checked}
                         onChange={() => toggleQuestion(category.id, q.id)}
-                        className="mt-1 h-4 w-4 shrink-0 accent-[var(--theme-accent)]"
                       />
                       <span>{q.text}</span>
                     </label>
@@ -177,7 +179,7 @@ export function DeeptalkCreator() {
                 />
                 <Link
                   href={`/g/${createdGift.slug}`}
-                  className="paper-button paper-button--primary paper-button--sm"
+                  className="sticker sticker--primary sticker--sm"
                 >
                   เปิดหน้าของขวัญ
                 </Link>
@@ -223,11 +225,8 @@ export function DeeptalkCreator() {
                   value={senderName}
                   onChange={setSenderName}
                 />
-                <div className="flex flex-col gap-2">
-                  <label
-                    htmlFor="deeptalk-message"
-                    className="text-xs font-semibold tracking-wider text-muted uppercase"
-                  >
+                <div className="notebook-field">
+                  <label htmlFor="deeptalk-message">
                     ข้อความถึงผู้รับ
                   </label>
                   <textarea
@@ -238,12 +237,11 @@ export function DeeptalkCreator() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="เขียนข้อความสั้นๆ ก่อนเริ่มเปิดการ์ด..."
-                    className="w-full border-theme border-border-strong bg-surface px-4 py-3 text-base text-foreground placeholder:text-muted/70 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   />
                 </div>
               </div>
 
-              <div className="border-t-2 border-border pt-5">
+              <div className="border-t-2 border-dashed border-foreground/30 pt-5">
                 <Button
                   type="submit"
                   variant="primary"
@@ -256,22 +254,30 @@ export function DeeptalkCreator() {
             </form>
           </Card>
         )}
+        <Image src="/scrapbook/dried-flowers-b.png" alt="" width={1024} height={1536} sizes="100px" className="press press--b" aria-hidden="true" />
       </div>
 
       <section
         aria-label="ตัวอย่างหน้าผู้รับ"
         className="creator-preview"
       >
-        <div className="creator-preview-label">
-          <h2>
-            แบบที่เขาจะเห็น
-          </h2>
-          <span>แตะการ์ดเพื่อเปิดอ่าน</span>
+        <Scrap color="blue" className="stage-scrap stage-scrap--a" />
+        <Scrap color="red" className="stage-scrap stage-scrap--b" />
+        <Tape color="yellow" className="tape-tl" />
+        <Image src="/scrapbook/paperclip.png" alt="" width={1024} height={1536} sizes="48px" className="clip" aria-hidden="true" />
+        <div className="stage-paper">
+          <div className="creator-preview-label">
+            <h2>
+              แบบที่เขาจะเห็น
+            </h2>
+            <span>แตะการ์ดเพื่อเปิดอ่าน</span>
+          </div>
+          <DeeptalkReveal
+            key={`${categoryId}-${selectedIds.length}`}
+            gift={previewGift}
+          />
         </div>
-        <DeeptalkReveal
-          key={`${categoryId}-${selectedIds.length}`}
-          gift={previewGift}
-        />
+        <Image src="/scrapbook/dried-flowers-a.png" alt="" width={1024} height={1536} sizes="110px" className="press press--a" aria-hidden="true" />
       </section>
     </div>
   );

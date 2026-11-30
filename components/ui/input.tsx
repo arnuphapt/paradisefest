@@ -30,7 +30,7 @@ export function Input({
   const inputId = id ?? generatedId;
 
   return (
-    <div className={`paper-field ${className}`}>
+    <div className={`notebook-field ${className}`}>
       <label htmlFor={inputId}>{label}</label>
       <input
         {...props}

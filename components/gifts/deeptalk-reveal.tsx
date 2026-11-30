@@ -103,19 +103,19 @@ export function DeeptalkReveal({
           : undefined
       }
     >
-      <header className="gift-note border-theme border-border-strong bg-surface p-6 rounded-card shadow-card">
+      <header className="gift-note">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-sm font-semibold text-accent">
+          <p className="gift-note-from">
             จาก {gift.sender_name || "เพื่อนคนหนึ่ง"}
           </p>
           {category ? (
-            <span className="text-xs font-semibold text-muted">
+            <span className="text-sm font-semibold text-muted">
               หมวด{category.label}
             </span>
           ) : null}
         </div>
         {gift.title ? (
-          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-foreground">
+          <h2 className="mt-1 font-display text-3xl leading-snug text-foreground">
             {gift.title}
           </h2>
         ) : null}
@@ -127,7 +127,7 @@ export function DeeptalkReveal({
       </header>
 
       {total === 0 || !currentQuestion ? (
-        <div className="border-theme border-dashed border-border-strong bg-surface p-8 text-center text-sm text-muted rounded-card">
+        <div className="sheet p-8 text-center text-sm text-muted">
           ยังไม่มีคำถามที่เลือกไว้ในชุดนี้
         </div>
       ) : (
@@ -153,7 +153,7 @@ export function DeeptalkReveal({
 
             <span
               aria-live="polite"
-              className="min-w-[68px] text-center text-sm font-bold tabular-nums text-foreground"
+              className="min-w-[68px] text-center text-base font-bold tabular-nums text-foreground"
             >
               {safeIndex + 1} / {total}
             </span>

@@ -52,16 +52,17 @@ export function Toaster() {
   }, []);
 
   return (
-    <div className="paper-toasts" aria-live="polite" aria-atomic="false">
+    <div className="toast-stack" aria-live="polite" aria-atomic="false">
       {items.map((item) => (
         <div
           key={item.id}
           role="status"
-          className="paper-card flex items-start justify-between gap-4 p-4"
+          data-tone={item.tone ?? "info"}
+          className="sticky-toast"
         >
           <div>
-            {item.title ? <p className="font-semibold">{item.title}</p> : null}
-            <p className="text-sm text-muted">{item.message}</p>
+            {item.title ? <p className="font-display text-lg">{item.title}</p> : null}
+            <p className="text-sm">{item.message}</p>
           </div>
           <button
             type="button"
@@ -73,7 +74,7 @@ export function Toaster() {
                 current.filter((entry) => entry.id !== item.id)
               );
             }}
-            className="text-sm text-muted"
+            className="sticky-toast-close"
           >
             ปิด
           </button>

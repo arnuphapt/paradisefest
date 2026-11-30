@@ -21,7 +21,7 @@ export function Button({
     <button
       {...props}
       type={type}
-      className={`paper-button paper-button--${variant} paper-button--${size} ${className}`}
+      className={`sticker sticker--${variant} sticker--${size} ${className}`}
     />
   );
 }

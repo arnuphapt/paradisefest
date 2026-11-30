@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import { Suspense } from "react";
+import { Scrap } from "@/components/gift-visual";
+import { Tape } from "@/components/tape";
 import { DeeptalkReveal } from "@/components/gifts/deeptalk-reveal";
 import { ShareSheet } from "@/components/share-sheet";
 import { SiteHeader } from "@/components/site-header";
@@ -49,10 +52,13 @@ async function GiftRevealContent({
   return (
     <div className="space-y-8">
       <div className="reveal-topbar">
-        <header className="gift-message-header">
-          <h1>มีเรื่องอยากคุยด้วย</h1>
-          <p>ค่อย ๆ เปิด ค่อย ๆ เล่า ให้การ์ดใบเล็กพาเราใกล้กัน</p>
-        </header>
+        <div className="strip">
+          <Tape color="pink" className="tape-tl" />
+          <header className="gift-message-header strip-paper">
+            <h1>มีเรื่องอยากคุยด้วย</h1>
+            <p>ค่อย ๆ เปิด ค่อย ๆ เล่า ให้การ์ดใบเล็กพาเราใกล้กัน</p>
+          </header>
+        </div>
         <div className="reveal-share">
           <ShareSheet
             path={`/g/${gift.slug}`}
@@ -64,7 +70,13 @@ async function GiftRevealContent({
 
       {gift.type === "deeptalk" ? (
         <div className="gift-reveal-stage">
-          <DeeptalkReveal gift={gift} keyboardScope="global" trackOpen />
+          <Scrap color="blue" className="stage-scrap stage-scrap--a" />
+          <Scrap color="red" className="stage-scrap stage-scrap--b" />
+          <Tape color="yellow" className="tape-tl" />
+          <div className="stage-paper">
+            <DeeptalkReveal gift={gift} keyboardScope="global" trackOpen />
+          </div>
+          <Image src="/scrapbook/dried-flowers-b.png" alt="" width={1024} height={1536} sizes="100px" className="press press--b" aria-hidden="true" />
         </div>
       ) : (
         notFound()
@@ -84,7 +96,7 @@ export default function GiftRevealPage({
       <main id="main-content" className="reveal-main">
         <Suspense
           fallback={
-            <div className="gift-reveal-stage text-center text-sm text-muted">
+            <div className="gift-reveal-stage text-center text-sm">
               กำลังเปิดของขวัญ...
             </div>
           }
@@ -92,10 +104,10 @@ export default function GiftRevealPage({
           <GiftRevealContent params={params} />
         </Suspense>
 
-        <footer className="mt-12 border-t-2 border-border pt-6 text-center text-xs text-muted">
+        <footer className="reveal-footer">
           <Link
             href="/create/deeptalk"
-            className="font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="link-ink"
           >
             อยากสร้างชุดคำถามส่งให้คนสำคัญบ้างไหม?
           </Link>

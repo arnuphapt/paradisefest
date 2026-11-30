@@ -37,7 +37,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={`paper-dialog ${className}`}
+      className={`sheet-dialog ${className}`}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={() => onOpenChange(false)}
@@ -60,15 +60,16 @@ export function Dialog({
         }
       }}
     >
+      <div className="sheet-dialog-body">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 id={titleId} className="font-display text-2xl">
+          <h2 id={titleId} className="font-display text-3xl leading-snug">
             {title}
           </h2>
           {description ? (
             <p
               id={descriptionId}
-              className="mt-2 text-sm leading-relaxed text-muted"
+              className="mt-1 text-sm leading-relaxed text-muted"
             >
               {description}
             </p>
@@ -84,6 +85,7 @@ export function Dialog({
         </Button>
       </div>
       <div className="mt-6">{children}</div>
+      </div>
     </dialog>
   );
 }

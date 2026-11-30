@@ -97,7 +97,7 @@ function ShareDialogBody({
   return (
     <div className="space-y-5">
       <div className="flex flex-col items-center gap-3">
-        <div className="border-2 border-[#1c1829] bg-[#fffbf0] p-3">
+        <div className="relative -rotate-1 bg-[#fffbf0] p-3 shadow-card">
           {qrDataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -108,12 +108,12 @@ function ShareDialogBody({
               className="h-[220px] w-[220px] [image-rendering:pixelated]"
             />
           ) : (
-            <div className="flex h-[220px] w-[220px] items-center justify-center text-xs text-[#4e4663]">
+            <div className="flex h-[220px] w-[220px] items-center justify-center text-sm text-muted">
               กำลังสร้าง QR Code...
             </div>
           )}
         </div>
-        <p className="text-center text-xs text-muted">
+        <p className="text-center text-sm text-muted">
           สแกน QR Code ด้วยกล้องมือถือเพื่อเปิดดูทันที
         </p>
       </div>

@@ -15,9 +15,9 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`paper-card ${interactive ? "paper-card--interactive" : ""} ${className}`}
+      className={`scrap-card ${interactive ? "scrap-card--interactive" : ""} ${className}`}
     >
-      {children}
+      <div className="scrap-card-paper">{children}</div>
     </div>
   );
 }

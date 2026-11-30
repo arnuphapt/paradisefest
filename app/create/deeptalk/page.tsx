@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 export default function CreateDeeptalkPage() {
   return <>
     <SiteHeader />
-    <main id="main-content" className="editor-main">
+    <main id="main-content" className="editor-main editor-spread" data-spread>
       <header className="editor-heading">
         <h1>การ์ดเล็ก ๆ <span className="editor-title-tail">ที่ทำให้เราใกล้กัน</span></h1>
         <p>เลือกคำถามที่อยากชวนเขาคุย ใส่ข้อความจากใจ<br className="hidden sm:block" />แล้วลองเปิดการ์ดไปด้วยกัน</p>
