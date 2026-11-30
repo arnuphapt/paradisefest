@@ -1,8 +1,10 @@
 // Krathong payload schema (v1): shared by the server action, lib/gifts.ts parsing and the 3D scenes.
 // Pure data + validation, no three.js, so it is safe to import anywhere.
 
-export const KRATHONG_BASES = ["banana", "lotus", "bread"] as const;
+export const KRATHONG_BASES = ["banana", "lotus", "bread", "cake", "cup", "wax", "coconut", "ice", "pang_pratheep", "lotus_candle"] as const;
 export type KrathongBase = (typeof KRATHONG_BASES)[number];
+// cake, cup, lotus and wax stay valid so saved gifts still render; they are just no longer offered.
+export const PICKER_BASES: readonly KrathongBase[] = ["banana", "pang_pratheep", "lotus_candle", "bread", "coconut", "ice"];
 
 export const KRATHONG_KINDS = [
   "marigold",
@@ -10,11 +12,56 @@ export const KRATHONG_KINDS = [
   "lotus",
   "orchid",
   "jasmine",
+  "crown_flower",
+  "globe_amaranth",
+  "pandan_knot",
   "candle",
   "incense",
+  "lent_candle",
+  "victory_candle",
+  "lotus_candle",
+  "rose_candle",
+  "coconut_candle",
+  "pang_pratheep",
+  "khom_loi",
+  "bai_sri",
+  "naga",
+  "swan",
+  "lucky_cat",
+  "coins",
+  "heart",
   "flag",
 ] as const;
 export type KrathongKind = (typeof KRATHONG_KINDS)[number];
+
+export const KIND_GROUPS: readonly { label: string; kinds: readonly KrathongKind[] }[] = [
+  {
+    label: "ดอกไม้และใบไม้",
+    kinds: ["marigold", "rose", "lotus", "orchid", "jasmine", "crown_flower", "globe_amaranth", "pandan_knot"],
+  },
+  {
+    label: "เทียน ธูป และแสงไฟ",
+    kinds: ["candle", "incense", "lent_candle", "victory_candle", "rose_candle", "coconut_candle", "khom_loi"],
+  },
+  {
+    label: "ของมงคลและประดับ",
+    kinds: ["bai_sri", "naga", "swan", "lucky_cat", "coins", "heart", "flag"],
+  },
+];
+
+export const LIGHT_KINDS: ReadonlySet<KrathongKind> = new Set<KrathongKind>([
+  "candle",
+  "lent_candle",
+  "victory_candle",
+  "lotus_candle",
+  "rose_candle",
+  "coconut_candle",
+  "pang_pratheep",
+  "khom_loi",
+]);
+
+/** Items with a flame/ember/lantern glow: they start unlit in the builder and are lit in the candle step. */
+export const isFireKind = (kind: KrathongKind) => LIGHT_KINDS.has(kind) || kind === "incense";
 
 export const MAX_ITEMS = 24;
 export const MAX_RADIUS = 0.78; // items stay inside the leaf ring (base radius is ~0.9)
@@ -39,8 +86,15 @@ export interface KrathongPayload {
 
 export const BASE_LABEL: Record<KrathongBase, string> = {
   banana: "ใบตองพับแหลม",
-  lotus: "ใบตองกลีบบัว",
+  lotus: "กลีบบัวชมพู",
   bread: "ขนมปังกลม",
+  cake: "เค้กใบเตย",
+  cup: "กลีบบัวขาว",
+  wax: "เทียนบัวขาว",
+  coconut: "กะลามะพร้าว",
+  ice: "น้ำแข็ง",
+  pang_pratheep: "ผางประทีป",
+  lotus_candle: "เทียนดอกบัว",
 };
 
 export const KIND_LABEL: Record<KrathongKind, string> = {
@@ -49,8 +103,24 @@ export const KIND_LABEL: Record<KrathongKind, string> = {
   lotus: "ดอกบัว",
   orchid: "กล้วยไม้",
   jasmine: "ดอกมะลิ",
+  crown_flower: "ดอกรัก",
+  globe_amaranth: "บานไม่รู้โรย",
+  pandan_knot: "ใบเตยพับดอก",
   candle: "เทียน",
   incense: "ธูป",
+  lent_candle: "เทียนพรรษา",
+  victory_candle: "เทียนชัย",
+  lotus_candle: "เทียนดอกบัว",
+  rose_candle: "เทียนกุหลาบ",
+  coconut_candle: "เทียนกะลา",
+  pang_pratheep: "ผางประทีป",
+  khom_loi: "โคมไฟ",
+  bai_sri: "บายศรี",
+  naga: "พญานาค",
+  swan: "หงส์",
+  lucky_cat: "แมวกวัก",
+  coins: "เหรียญมงคล",
+  heart: "หัวใจ",
   flag: "ธงทอง",
 };
 
@@ -69,6 +139,17 @@ const BASE_SET = new Set<string>(KRATHONG_BASES);
 
 export function defaultColor(kind: KrathongKind): string | undefined {
   return KIND_COLORS[kind]?.[0];
+}
+
+export function spiralSpot(n: number) {
+  const a = n * 2.4;
+  const r = Math.min(0.6, 0.12 + 0.07 * n);
+  return { x: Math.cos(a) * r, z: Math.sin(a) * r };
+}
+
+/** Picker thumbnail (public/krathong/thumbs/<prefix>-<key>.webp); one exists for every offered base and kind. */
+export function thumbUrl(prefix: "base" | "kind", key: KrathongBase | KrathongKind) {
+  return `/krathong/thumbs/${prefix}-${key}.webp`;
 }
 
 export function clampItem(item: KrathongItem): KrathongItem {
@@ -145,21 +226,23 @@ export function decorativeKrathongs(count: number, seed = 7): RiverEntry[] {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
+  const riverCandles: KrathongKind[] = ["candle", "lotus_candle", "rose_candle", "pang_pratheep", "coconut_candle"];
   const out: RiverEntry[] = [];
   for (let i = 0; i < count; i++) {
     const items: KrathongItem[] = [];
     const n = 5 + Math.floor(rnd() * 6);
     for (let j = 0; j < n; j++) {
-      const kind = KRATHONG_KINDS[Math.floor(rnd() * 5)]; // flowers only
+      const kind = KRATHONG_KINDS[Math.floor(rnd() * 8)]; // flowers only
       const colors = KIND_COLORS[kind];
       const a = rnd() * Math.PI * 2;
       const r = Math.sqrt(rnd()) * 0.6;
       items.push(
-        clampItem({ kind, x: Math.cos(a) * r, z: Math.sin(a) * r, rotY: rnd() * 6, scale: 1.2 + rnd() * 0.7, color: colors?.[Math.floor(rnd() * colors.length)] })
+        clampItem({ kind, x: Math.cos(a) * r, z: Math.sin(a) * r, rotY: rnd() * 6, scale: 1.0 + rnd() * 0.5, color: colors?.[Math.floor(rnd() * colors.length)] })
       );
     }
-    items.push({ kind: "candle", x: 0, z: 0, rotY: 0, scale: 1 });
-    out.push({ payload: { v: 1, base: KRATHONG_BASES[i % 3], items, showWish: false }, name: "", wish: "" });
+    const cKind = riverCandles[i % riverCandles.length];
+    items.push({ kind: cKind, x: 0, z: 0, rotY: 0, scale: 1.1 });
+    out.push({ payload: { v: 1, base: PICKER_BASES[i % PICKER_BASES.length], items, showWish: false }, name: "", wish: "" });
   }
   return out;
 }

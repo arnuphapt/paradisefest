@@ -1,8 +1,9 @@
-// Procedural krathong parts. Bases and decorations are sculpted from folded/cupped petal sheets,
-// lathe bodies and a few primitives, all with baked per-vertex colour gradients, then merged into
-// one solid geometry (+ one emissive "glow" geometry for flames and incense tips), so a whole
-// krathong costs two draw calls in the river.
+// Hybrid GLB + procedural krathong builder.
+// 6 bases + 23 decorations load from /krathong/parts/*.glb via GLTFLoader, normalized to
+// world units and raycast-measured for deck height; coconut, ice, and flag remain procedural
+// PBR models, and GLB candles/incense/lanterns receive HDR procedural flame/ember FX.
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   defaultColor,
@@ -11,44 +12,170 @@ import {
   type KrathongKind,
   type KrathongPayload,
 } from "@/lib/krathong";
+import { createMaterials, type Bucket } from "./textures";
 
-export const BASE_TOP: Record<KrathongBase, number> = { banana: 0.28, lotus: 0.26, bread: 0.27 };
+export const BASE_TOP: Record<KrathongBase, number> = {
+  banana: 0.48,
+  lotus: 0.52,
+  bread: 0.5,
+  cake: 0.54,
+  cup: 0.42,
+  wax: 0.44,
+  coconut: 0.2,
+  ice: 0.26,
+  pang_pratheep: 0.3,
+  lotus_candle: 0.3,
+};
 
-interface PartGeo {
-  solid: THREE.BufferGeometry | null;
-  glow: THREE.BufferGeometry | null;
+const BASE_GLB: Partial<Record<KrathongBase, string>> = {
+  banana: "/krathong/parts/body-classic-v2.glb",
+  lotus: "/krathong/parts/body-lotus-v2.glb",
+  bread: "/krathong/parts/body-bread-v2.glb",
+  cake: "/krathong/parts/body-cake-v2.glb",
+  cup: "/krathong/parts/body-cup-v2.glb",
+  wax: "/krathong/parts/body-wax-v2.glb",
+  coconut: "/krathong/parts/body-coconut-v2.glb",
+  ice: "/krathong/parts/body-ice-v2.glb",
+  pang_pratheep: "/krathong/parts/part-pang-pratheep.glb",
+  lotus_candle: "/krathong/parts/part-lotus-candle.glb",
+};
+
+// GLB bases are normalized to this footprint width; the small vessels sit smaller on the water
+const BASE_WIDTH: Partial<Record<KrathongBase, number>> = {
+  coconut: 1.4,
+  pang_pratheep: 1.3,
+  lotus_candle: 1.3,
+};
+
+// candle-shaped GLB bases whose modelled wick (a separate stick island at the top) reads as incense on a base: cut it out
+const WICKED_BASES = new Set(["base:pang_pratheep", "base:lotus_candle"]);
+
+/**
+ * Drops the wick, in place: the triangle island (vertices welded by position) that holds the model's highest
+ * vertex. On both models that island is the wick alone (~100 of ~4.3k triangles); a big island is left untouched.
+ */
+function stripWick(root: THREE.Object3D) {
+  const v = new THREE.Vector3();
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const g = mesh.geometry;
+    const pos = g.attributes.position;
+    const idx = g.index ? Array.from(g.index.array) : Array.from({ length: pos.count }, (_, i) => i);
+    const weld = new Map<string, number>();
+    const wid: number[] = [];
+    let top = 0;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      wid.push(weld.get(`${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)}`) ?? weld.size);
+      weld.set(`${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)}`, wid[i]);
+      if (v.y > pos.getY(top)) top = i;
+    }
+    const trisOf = new Map<number, number[]>();
+    for (let t = 0; t < idx.length; t += 3) {
+      for (let c = 0; c < 3; c++) {
+        const w = wid[idx[t + c]];
+        const list = trisOf.get(w);
+        if (list) list.push(t);
+        else trisOf.set(w, [t]);
+      }
+    }
+    const island = new Set<number>();
+    const seen = new Set<number>();
+    const queue = [wid[top]];
+    while (queue.length) {
+      const w = queue.pop()!;
+      if (seen.has(w)) continue;
+      seen.add(w);
+      for (const t of trisOf.get(w) ?? []) {
+        if (island.has(t)) continue;
+        island.add(t);
+        for (let c = 0; c < 3; c++) queue.push(wid[idx[t + c]]);
+      }
+    }
+    if (island.size * 3 > idx.length * 0.1) return; // not a small stick: leave the mesh alone
+    g.setIndex(idx.filter((_, k) => !island.has(k - (k % 3))));
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+  });
+}
+
+type ItemFx = "flame" | "incense" | "lantern";
+
+interface GlbItemSpec {
+  url: string;
+  mode: "width" | "height";
+  target: number;
+  fx?: ItemFx;
+}
+
+const ITEM_GLB: Partial<Record<KrathongKind, GlbItemSpec>> = {
+  marigold: { url: "/krathong/parts/part-marigold.glb", mode: "width", target: 0.25 },
+  rose: { url: "/krathong/parts/part-rose.glb", mode: "width", target: 0.22 },
+  lotus: { url: "/krathong/parts/part-lotus-bud.glb", mode: "height", target: 0.26 },
+  orchid: { url: "/krathong/parts/part-orchid.glb", mode: "width", target: 0.28 },
+  jasmine: { url: "/krathong/parts/part-jasmine.glb", mode: "width", target: 0.23 },
+  crown_flower: { url: "/krathong/parts/part-crown-flower.glb", mode: "width", target: 0.24 },
+  globe_amaranth: { url: "/krathong/parts/part-globe-amaranth.glb", mode: "width", target: 0.24 },
+  pandan_knot: { url: "/krathong/parts/part-pandan-knot.glb", mode: "width", target: 0.24 },
+  candle: { url: "/krathong/parts/part-candle.glb", mode: "height", target: 0.32, fx: "flame" },
+  incense: { url: "/krathong/parts/part-incense.glb", mode: "height", target: 0.52, fx: "incense" },
+  lent_candle: { url: "/krathong/parts/part-lent-candle.glb", mode: "height", target: 0.46, fx: "flame" },
+  victory_candle: { url: "/krathong/parts/part-victory-candle.glb", mode: "height", target: 0.5, fx: "flame" },
+  lotus_candle: { url: "/krathong/parts/part-lotus-candle.glb", mode: "width", target: 0.28, fx: "flame" },
+  rose_candle: { url: "/krathong/parts/part-rose-candle.glb", mode: "width", target: 0.25, fx: "flame" },
+  coconut_candle: { url: "/krathong/parts/part-coconut-candle.glb", mode: "width", target: 0.26, fx: "flame" },
+  pang_pratheep: { url: "/krathong/parts/part-pang-pratheep.glb", mode: "width", target: 0.26, fx: "flame" },
+  khom_loi: { url: "/krathong/parts/part-khom-loi.glb", mode: "height", target: 0.4, fx: "lantern" },
+  bai_sri: { url: "/krathong/parts/part-bai-sri.glb", mode: "height", target: 0.5 },
+  naga: { url: "/krathong/parts/part-naga.glb", mode: "height", target: 0.44 },
+  swan: { url: "/krathong/parts/part-swan.glb", mode: "height", target: 0.32 },
+  lucky_cat: { url: "/krathong/parts/part-lucky-cat.glb", mode: "height", target: 0.3 },
+  coins: { url: "/krathong/parts/part-coins.glb", mode: "width", target: 0.25 },
+  heart: { url: "/krathong/parts/part-heart.glb", mode: "height", target: 0.26 },
+};
+
+const BUCKETS: readonly Bucket[] = ["leaf", "petal", "bread", "coconut", "metal", "ice", "glow", "aura"];
+type PartGeo = Partial<Record<Bucket, THREE.BufferGeometry>>;
+
+interface LoadedTemplate {
+  scene: THREE.Group;
+  width: number;
+  height: number;
+  deckY: number;
+  fx?: ItemFx;
 }
 
 const WHITE = new THREE.Color(1, 1, 1);
 const tmpC = new THREE.Color();
 
-// Shared texture atlas: u < 0.75 is banana-leaf detail (midrib, parallel veins, fibre),
-// 0.775-0.875 is a vein-free leaf strip (top disc), u > 0.9 is plain white. Leaf parts keep real UVs into the leaf area; every other part
-// samples the white corner so one material (one draw call) serves the whole krathong.
-const LEAF_U0 = 0.015;
-const LEAF_U1 = 0.735;
-const WHITE_U = 0.95;
-// vein-free leaf strip for the flat top disc: soft fibre only, rougher (no parallel bands, no glare)
-const DISC_U0 = 0.775;
-const DISC_U1 = 0.875;
-
-/** Collects transformed, colour-tinted copies of indexed geometries (position, normal, uv, color). */
 class Parts {
-  private solid: THREE.BufferGeometry[] = [];
-  private glow: THREE.BufferGeometry[] = [];
+  private buckets: Record<Bucket, THREE.BufferGeometry[]> = {
+    leaf: [],
+    petal: [],
+    bread: [],
+    coconut: [],
+    metal: [],
+    ice: [],
+    glow: [],
+    aura: [],
+  };
 
-  add(geo: THREE.BufferGeometry, tint: THREE.ColorRepresentation | null, matrix: THREE.Matrix4, glow = false) {
+  add(geo: THREE.BufferGeometry, tint: THREE.ColorRepresentation | null, matrix: THREE.Matrix4, bucket: Bucket = "petal") {
     const g = geo.clone();
     g.applyMatrix4(matrix);
     const n = g.attributes.position.count;
-    if (!geo.userData.leaf) {
-      const uv = new Float32Array(n * 2);
-      for (let i = 0; i < n; i++) {
-        uv[i * 2] = WHITE_U;
-        uv[i * 2 + 1] = 0.5;
-      }
-      g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+
+    if (!g.index) {
+      const idx = new Uint16Array(n);
+      for (let i = 0; i < n; i++) idx[i] = i;
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
     }
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) {
+      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    }
+
     const t = tint == null ? WHITE : tmpC.set(tint);
     const src = g.attributes.color as THREE.BufferAttribute | undefined;
     const arr = new Float32Array(n * 3);
@@ -58,23 +185,31 @@ class Parts {
       arr[i * 3 + 2] = (src ? src.getZ(i) : 1) * t.b;
     }
     g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
-    (glow ? this.glow : this.solid).push(g);
+
+    for (const name of Object.keys(g.attributes)) {
+      if (name !== "position" && name !== "normal" && name !== "uv" && name !== "color") {
+        g.deleteAttribute(name);
+      }
+    }
+
+    this.buckets[bucket].push(g);
   }
 
-  /** add() for a geometry built just for this call. */
-  put(geo: THREE.BufferGeometry, tint: THREE.ColorRepresentation | null, matrix: THREE.Matrix4, glow = false) {
-    this.add(geo, tint, matrix, glow);
+  put(geo: THREE.BufferGeometry, tint: THREE.ColorRepresentation | null, matrix: THREE.Matrix4, bucket: Bucket = "petal") {
+    this.add(geo, tint, matrix, bucket);
     geo.dispose();
   }
 
   build(): PartGeo {
-    const merge = (list: THREE.BufferGeometry[]) => {
-      if (!list.length) return null;
-      const m = mergeGeometries(list, false);
+    const out: PartGeo = {};
+    for (const b of BUCKETS) {
+      const list = this.buckets[b];
+      if (!list.length) continue;
+      const merged = mergeGeometries(list, false);
       for (const g of list) g.dispose();
-      return m;
-    };
-    return { solid: merge(this.solid), glow: merge(this.glow) };
+      if (merged) out[b] = merged;
+    }
+    return out;
   }
 }
 
@@ -83,19 +218,13 @@ function trs(px: number, py: number, pz: number, ry = 0, rz = 0, sx = 1, sy = sx
   return new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz), q, new THREE.Vector3(sx, sy, sz));
 }
 
-/**
- * Places a petal (built growing along +Y, outer face toward +Z) at angle `a` around the Y axis,
- * radius r, height y, leaning outward by `tilt` radians from vertical, then rolled about its own axis.
- */
-function petalAt(a: number, r: number, y: number, tilt: number, s = 1, roll = 0) {
+function petalAt(a: number, r: number, y: number, tilt: number, s = 1) {
   const m = new THREE.Matrix4().makeRotationY(Math.PI / 2 - a);
   m.multiply(new THREE.Matrix4().makeRotationX(tilt));
-  if (roll) m.multiply(new THREE.Matrix4().makeRotationY(roll));
   m.multiply(new THREE.Matrix4().makeScale(s, s, s));
   return m.setPosition(Math.cos(a) * r, y, Math.sin(a) * r);
 }
 
-/** Paints a colour attribute from local vertex positions. */
 function paint(geo: THREE.BufferGeometry, fn: (x: number, y: number, z: number, out: THREE.Color) => void) {
   const p = geo.attributes.position;
   const arr = new Float32Array(p.count * 3);
@@ -123,650 +252,758 @@ function rng(seed: number) {
   };
 }
 
-interface PetalSpec {
-  w: number; // max half width
-  h: number; // length
-  cols: number; // even = has a centre crease vertex line
-  rows: number;
-  shape: (v: number) => number; // half-width profile 0..1 along the length
-  fold?: number; // V crease (folded leaf)
-  cup?: number; // U cup across the width
-  curl?: number; // tip bends outward (+) or inward (-)
-  ruffle?: number;
-  wave?: number;
-  round?: number; // pulls the edge corners of the tip down (rounded petal end)
-  phase?: number;
-  leaf?: boolean; // samples the leaf-vein texture
-  color: (u: number, v: number, out: THREE.Color) => void;
-}
+const lathe = (pts: [number, number][], seg: number) =>
+  new THREE.LatheGeometry(
+    pts.map(([x, y]) => new THREE.Vector2(x, y)),
+    seg
+  );
 
-/**
- * A petal/leaf sheet: grid across u (-1..1) and up v (0..1), shaped, creased, cupped and curled.
- * A folded sheet is built as two halves that do not share vertices, so the crease stays sharp.
- */
-function petal(s: PetalSpec) {
+const lotusOutline = (v: number) => 0.28 * (1 - v) + Math.sin(Math.PI * Math.pow(v, 0.68)) * 0.9;
+
+function petal(s: {
+  w: number;
+  h: number;
+  cols: number;
+  rows: number;
+  shape: (v: number) => number;
+  wave?: number;
+  phase?: number;
+  color: (u: number, v: number, out: THREE.Color) => void;
+}) {
   const pos: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
   const uvs: number[] = [];
   const c = new THREE.Color();
   const ph = s.phase ?? 0;
-  const grid = (u0: number, u1: number, cols: number) => {
-    const start = pos.length / 3;
-    for (let r = 0; r <= s.rows; r++) {
-      const v = r / s.rows;
-      const hw = s.w * s.shape(v);
-      for (let k = 0; k <= cols; k++) {
-        const u = u0 + ((u1 - u0) * k) / cols;
-        const y = s.h * v * (1 - (s.round ?? 0) * u * u * v * v);
-        const z =
-          -Math.abs(u) * hw * (s.fold ?? 0) -
-          u * u * hw * (s.cup ?? 0) +
-          (s.curl ?? 0) * s.h * v * v +
-          (s.ruffle ?? 0) * s.w * Math.sin(u * 7 + v * 5 + ph) * v +
-          (s.wave ?? 0) * s.h * Math.sin(v * 7 + ph) * v;
-        pos.push(u * hw, y, z);
-        uvs.push((LEAF_U0 + LEAF_U1) / 2 + (u * (LEAF_U1 - LEAF_U0)) / 2, v);
-        s.color(u, v, c.setRGB(1, 1, 1));
-        col.push(c.r, c.g, c.b);
-      }
+
+  for (let r = 0; r <= s.rows; r++) {
+    const v = r / s.rows;
+    const hw = s.w * s.shape(v);
+    for (let k = 0; k <= s.cols; k++) {
+      const u = -1 + (2 * k) / s.cols;
+      const y = s.h * v;
+      const z = (s.wave ?? 0) * s.h * Math.sin(v * 7 + ph) * v;
+      pos.push(u * hw, y, z);
+      uvs.push(u * 0.5 + 0.5, v);
+      s.color(u, v, c.setRGB(1, 1, 1));
+      col.push(c.r, c.g, c.b);
     }
-    const w = cols + 1;
-    for (let r = 0; r < s.rows; r++) {
-      for (let k = 0; k < cols; k++) {
-        const a = start + r * w + k;
-        idx.push(a, a + 1, a + w + 1, a, a + w + 1, a + w);
-      }
+  }
+  const w = s.cols + 1;
+  for (let r = 0; r < s.rows; r++) {
+    for (let k = 0; k < s.cols; k++) {
+      const a = r * w + k;
+      idx.push(a, a + 1, a + w + 1, a, a + w + 1, a + w);
     }
-  };
-  if (s.fold) {
-    grid(-1, 0, s.cols / 2);
-    grid(0, 1, s.cols / 2);
-  } else grid(-1, 1, s.cols);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(idx);
-  g.userData.leaf = !!s.leaf;
   g.computeVertexNormals();
   return g;
 }
 
-const lathe = (pts: [number, number][], seg: number) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+function closedPetal3D(opts: {
+  w: number;
+  h: number;
+  thickness: number;
+  cup: number;
+  curl: number;
+  pinch?: number;
+  outward?: boolean;
+  shape: (v: number) => number;
+  rows: number;
+  radialSegs: number;
+  color: (u: number, v: number, side: number, out: THREE.Color) => void;
+}) {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const uvs: number[] = [];
+  const idx: number[] = [];
+  const c = new THREE.Color();
+  const { rows, radialSegs } = opts;
 
-// petal outlines
-const leafTip = (v: number) => Math.pow(1 - Math.pow(v, 2.2), 0.75); // wide, then rounding into a point
-const ogive = (v: number) => 0.22 * (1 - v) + Math.sin(Math.PI * Math.pow(v, 0.75)) * 0.85;
-const roundTip = (v: number) => Math.sqrt(Math.max(0.02, 1 - ((v - 0.6) / 0.64) ** 2));
-const fan = (v: number) => 0.45 + 0.55 * Math.sqrt(v);
-
-/** Banana-leaf gradient: darker base, lighter tip, pale midrib stripe, darker edges. */
-function leafColor(dark: string, light: string, vein: string) {
-  const d = new THREE.Color(dark);
-  const l = new THREE.Color(light);
-  const vn = new THREE.Color(vein);
-  return (u: number, v: number, out: THREE.Color) => {
-    out.copy(d).lerp(l, Math.pow(v, 0.85));
-    out.lerp(vn, Math.max(0, 1 - Math.abs(u) * 3) * 0.3 * (1 - v * 0.6));
-    out.multiplyScalar(0.62 + 0.38 * Math.sqrt(1 - Math.abs(u)) + 0.05 * Math.sin(u * 19));
-  };
+  for (let r = 0; r <= rows; r++) {
+    const v = r / rows;
+    const hw = Math.max(0.002, opts.w * opts.shape(v));
+    const taper = Math.sin(Math.PI * Math.pow(v, 0.72));
+    const halfT = Math.max(0.001, opts.thickness * 0.5 * (0.25 + 0.75 * taper));
+    for (let s = 0; s <= radialSegs; s++) {
+      const ang = (s / radialSegs) * Math.PI * 2;
+      const u = Math.cos(ang);
+      const side = Math.sin(ang);
+      const ridge = (opts.pinch ?? 0) * Math.max(0, 1 - Math.abs(u) * 2.2) * side;
+      const x = u * hw;
+      const y = opts.h * v;
+      const zCup = opts.outward ? (1 - u * u) * hw * opts.cup : -u * u * hw * opts.cup;
+      const z = zCup + opts.curl * opts.h * v * v + side * halfT + ridge;
+      pos.push(x, y, z);
+      uvs.push(u * 0.5 + 0.5, v);
+      opts.color(u, v, side, c.setRGB(1, 1, 1));
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  const stride = radialSegs + 1;
+  for (let r = 0; r < rows; r++) {
+    for (let s = 0; s < radialSegs; s++) {
+      const a = r * stride + s;
+      const b = a + 1;
+      const d = a + stride;
+      const e = d + 1;
+      idx.push(a, b, e, a, e, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 const HDR = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 
-/** 256px atlas pair drawn at runtime: colour detail (sRGB) and roughness/gloss (linear data). */
-function leafTextures() {
-  const S = 256;
-  const leafW = S * LEAF_U1 + 4;
-  const mid = S * ((LEAF_U0 + LEAF_U1) / 2);
-  const draw = (base: string, vein: string, midrib: string, white: string, disc: string, speck: (a: number) => string) => {
-    const rand = rng(17); // same seed per map, so colour and roughness veins line up
-    const cv = document.createElement("canvas");
-    cv.width = cv.height = S;
-    const g = cv.getContext("2d")!;
-    g.fillStyle = white;
-    g.fillRect(0, 0, S, S);
-    g.fillStyle = base;
-    g.fillRect(0, 0, leafW, S);
-    // banana-leaf veins: a few soft parallel lines from the midrib out and up toward the tip.
-    // Spaced ~15px, each a wide faint halo plus a thin core, so they stay soft under mip filtering
-    // instead of aliasing into fine stripes.
-    g.strokeStyle = vein;
-    for (let y = -40; y < S + 40; y += 14 + rand() * 4) {
-      g.beginPath();
-      g.moveTo(mid, y);
-      g.lineTo(0, y - 46);
-      g.moveTo(mid, y);
-      g.lineTo(leafW, y - 46);
-      g.globalAlpha = 0.35;
-      g.lineWidth = 6;
-      g.stroke();
-      g.globalAlpha = 1;
-      g.lineWidth = 1.5;
-      g.stroke();
+function disposeObjectSubtree(obj: THREE.Object3D) {
+  obj.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry?.dispose();
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of list) {
+      if (!mat) continue;
+      for (const value of Object.values(mat)) {
+        if (value && (value as THREE.Texture).isTexture) (value as THREE.Texture).dispose();
+      }
+      mat.dispose();
     }
-    // faint fibre / gloss mottling (round dots, not 1px dashes, which read as horizontal streaks)
-    for (let i = 0; i < 260; i++) {
-      g.fillStyle = speck(rand());
-      g.beginPath();
-      g.arc(rand() * leafW, rand() * S, 1 + rand() * 2.5, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = disc;
-    g.fillRect(S * DISC_U0 - 4, 0, S * (DISC_U1 - DISC_U0) + 8, S);
-    for (let i = 0; i < 60; i++) {
-      g.fillStyle = speck(rand());
-      g.beginPath();
-      g.arc(S * (DISC_U0 + rand() * (DISC_U1 - DISC_U0)), rand() * S, 1 + rand() * 2.5, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = midrib;
-    g.fillRect(mid - 2, 0, 4, S);
-    const t = new THREE.CanvasTexture(cv);
-    t.anisotropy = 4;
-    return t;
-  };
-  // near-white leaf area so the saturated vertex greens come through untouched
-  const map = draw("#fbfdf6", "rgba(40,80,10,0.12)", "rgba(240,250,200,0.3)", "#ffffff", "#fbfdf6", (a) => `rgba(${a > 0.5 ? "250,255,220" : "40,80,20"},0.07)`);
-  map.colorSpace = THREE.SRGBColorSpace;
-  // roughness: glossy waxy leaf (0.3) with slightly rougher veins, top disc 0.45, flowers/wax/bread at 0.6
-  const rough = draw("rgb(77,77,77)", "rgba(110,110,110,0.3)", "rgb(95,95,95)", "rgb(153,153,153)", "rgb(115,115,115)", (a) => `rgba(${Math.round(60 + a * 40)},${Math.round(60 + a * 40)},${Math.round(60 + a * 40)},0.25)`);
-  return { map, rough };
+  });
 }
 
-// Wrapped diffuse + thin-sheet translucency: petals and leaves facing away from a light stay lit
-// instead of going black (fake subsurface). Only the diffuse term changes; specular keeps true N.L.
-const DIFFUSE_LINE = "reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );";
-const WRAPPED_DIFFUSE = `{
-    float krNL = dot( geometryNormal, directLight.direction );
-    vec3 krIrr = ( saturate( ( krNL + 0.35 ) / 1.35 ) + 0.22 * saturate( - krNL ) ) * directLight.color;
-    reflectedLight.directDiffuse += krIrr * diffuseBRDF * ( 1.0 - F );
-  }`;
+export function createKit(opts?: { river?: boolean; onUpdate?: () => void }) {
+  const mats = createMaterials(opts);
+  const loader = new GLTFLoader();
+  const raycaster = new THREE.Raycaster();
+  let disposed = false;
 
-export function createKit() {
-  const sphere = new THREE.SphereGeometry(1, 10, 7);
-  const bead = new THREE.SphereGeometry(1, 6, 4);
+  const bead = new THREE.SphereGeometry(1, 7, 5);
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 8, 1);
-  const owned: THREE.BufferGeometry[] = [sphere, bead, cyl];
 
-  // incense stick: red-dyed foot, brown coated upper part
-  const stick = paint(new THREE.CylinderGeometry(1, 1, 1, 5, 3, true), (_x, y, _z, o) => o.set(y < -0.2 ? "#b8282c" : "#5e3a22"));
-  // candle: wax column with a slightly melted, pooled top
-  const candle = paint(
-    lathe([[0, 0], [0.042, 0], [0.043, 0.2], [0.042, 0.36], [0.04, 0.385], [0.033, 0.392], [0.02, 0.383], [0, 0.386]], 18),
-    (x, y, z, o) => {
-      o.set("#eadcc0").lerp(new THREE.Color("#fff7e6"), Math.min(1, y / 0.36));
-      if (y > 0.37 && Math.hypot(x, z) < 0.036) o.set("#f3d9a6");
+  const flame = paint(
+    lathe(
+      [
+        [0, 0],
+        [0.013, 0.011],
+        [0.02, 0.034],
+        [0.016, 0.068],
+        [0.007, 0.098],
+        [0, 0.118],
+      ],
+      12
+    ),
+    (_x, y, _z, o) => {
+      if (y < 0.014) o.copy(HDR(0.55, 0.6, 1.5));
+      else o.copy(HDR(3.8, 2.85, 1.3)).lerp(HDR(3.2, 1.05, 0.18), Math.min(1, (y - 0.014) / 0.104));
     }
   );
-  // flame: teardrop, blue-ish root, white-yellow body, orange tip (HDR for bloom)
-  const flame = paint(lathe([[0, 0], [0.012, 0.01], [0.019, 0.032], [0.016, 0.062], [0.007, 0.092], [0, 0.112]], 12), (_x, y, _z, o) => {
-    if (y < 0.012) o.copy(HDR(0.6, 0.55, 1.4));
-    else o.copy(HDR(3.8, 2.9, 1.4)).lerp(HDR(3.2, 1.1, 0.2), Math.min(1, (y - 0.012) / 0.1));
-  });
-  const ember = paint(new THREE.SphereGeometry(1, 6, 4), (_x, y, _z, o) => o.copy(HDR(3.6, 0.8, 0.15)).multiplyScalar(0.7 + 0.3 * (y + 1)));
-  const jasmineBud = paint(lathe([[0, 0], [0.007, 0.006], [0.012, 0.02], [0.011, 0.034], [0.005, 0.046], [0, 0.05]], 8), (_x, y, _z, o) =>
-    o.set("#9fbf6a").lerp(new THREE.Color("#fffaf0"), Math.min(1, y / 0.018))
+  const flameAura = paint(
+    lathe(
+      [
+        [0, -0.005],
+        [0.025, 0.015],
+        [0.035, 0.048],
+        [0.025, 0.09],
+        [0.009, 0.13],
+        [0, 0.145],
+      ],
+      12
+    ),
+    (_x, y, _z, o) => o.copy(HDR(1.8, 0.95, 0.25)).multiplyScalar(1 - Math.min(0.7, y / 0.16))
   );
-  const breadLobe = paint(new THREE.SphereGeometry(1, 12, 8), (x, y, z, o) => {
-    o.set("#f0cf96").lerp(new THREE.Color("#b8682a"), THREE.MathUtils.smoothstep(y, -0.3, 0.9));
-    o.multiplyScalar(0.92 + 0.12 * hash(x, y, z));
-  });
-  owned.push(stick, candle, flame, ember, jasmineBud, breadLobe);
+  const ember = paint(new THREE.SphereGeometry(1, 8, 6), (_x, y, _z, o) =>
+    o.copy(HDR(3.8, 0.85, 0.16)).multiplyScalar(0.72 + 0.28 * (y + 1))
+  );
+  const emberAura = paint(new THREE.SphereGeometry(1, 8, 6), () => HDR(1.5, 0.55, 0.12));
+  const lanternCore = paint(new THREE.SphereGeometry(1, 10, 8), () => HDR(2.2, 1.35, 0.55));
+  const lanternAura = paint(new THREE.SphereGeometry(1, 10, 8), () => HDR(1.4, 0.8, 0.28));
 
-  const tex = leafTextures();
-  const solidMat = new THREE.MeshPhysicalMaterial({
-    vertexColors: true,
-    map: tex.map,
-    roughnessMap: tex.rough,
-    roughness: 1,
-    metalness: 0,
-    side: THREE.DoubleSide,
-    sheen: 1,
-    sheenRoughness: 0.5,
-    sheenColor: new THREE.Color(0x222222), // faint velvet rim on petals without washing out the greens
-  });
-  solidMat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <lights_physical_pars_fragment>",
-      THREE.ShaderChunk.lights_physical_pars_fragment.replace(DIFFUSE_LINE, WRAPPED_DIFFUSE)
-    );
-  };
-  solidMat.customProgramCacheKey = () => "krathong-wrap";
-  const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const owned: THREE.BufferGeometry[] = [bead, cyl, flame, flameAura, ember, emberAura, lanternCore, lanternAura];
 
-  const cacheItems = new Map<string, PartGeo>();
-  const cacheBases = new Map<KrathongBase, PartGeo>();
+  // Procedural caches for coconut, ice, and flag
+  const procItems = new Map<string, PartGeo>();
+  const procBases = new Map<KrathongBase, PartGeo>();
 
-  function marigold(p: Parts, c: THREE.Color) {
-    // dense pom-pom: ~200 small ruffled petals spread over a dome on a golden-angle spiral.
-    // Tint pushed deeper and more saturated (in sRGB HSL) so gold reads as marigold orange.
-    const rnd = rng(11);
-    const hsl = c.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
-    const tint = new THREE.Color().setHSL(hsl.h - 0.018, Math.min(1, hsl.s + 0.1), hsl.l * 0.9, THREE.SRGBColorSpace);
-    p.add(sphere, tint.clone().multiplyScalar(0.45), trs(0, 0.05, 0, 0, 0, 0.078, 0.06, 0.078));
-    // broad fan petals, one row deep and 4 columns wide (same 8 triangles as before): the tip edge
-    // is a rounded, gently crinkled scallop (round + ruffle) instead of a single point, darker at the throat, lighter at the frill
-    const variants = [0, 1, 2, 3].map((k) =>
-      petal({
-        w: 0.029,
-        h: 0.04,
-        cols: 4,
-        rows: 1,
-        shape: fan,
-        cup: 0.6,
-        ruffle: 0.28,
-        round: 0.4,
-        phase: k * 1.7,
-        color: (u, v, o) => o.setScalar(0.62 + 0.45 * v - 0.06 * Math.abs(u)),
-      })
-    );
-    const N = 200;
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    const R = 0.082;
-    for (let k = 0; k < N; k++) {
-      const th = Math.acos(1 - ((k + 0.5) / N) * 1.2); // top of the dome down to just past the equator
-      const a = k * golden;
-      const r = Math.sin(th) * R;
-      const shade = 0.9 + rnd() * 0.16 - 0.3 * (1 - THREE.MathUtils.smoothstep(th, 0.15, 0.6)); // darker centre
-      p.add(variants[k % 4], tint.clone().multiplyScalar(shade), petalAt(a, r, 0.05 + Math.cos(th) * R * 0.8, th * 0.85, 0.85 + rnd() * 0.3, (rnd() - 0.5) * 1.2));
-    }
-    for (const g of variants) g.dispose();
-  }
+  // GLB caches
+  const glbCache = new Map<string, LoadedTemplate>();
+  const glbPending = new Map<string, Promise<LoadedTemplate>>();
+  const measuredBaseTop = new Map<KrathongBase, number>();
+  const tintedMaterials = new Map<string, THREE.Material>();
 
-  function rose(p: Parts, c: THREE.Color) {
-    const rnd = rng(5);
-    const n = 18;
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1); // 0 = innermost
-      const fine = t > 0.35; // the visible outer petals get more segments for smooth, velvety shading
-      const g = petal({
-        w: 0.032 + 0.032 * t,
-        h: 0.072 + 0.04 * t,
-        cols: fine ? 6 : 4,
-        rows: fine ? 6 : 4,
-        shape: roundTip,
-        cup: 1.45 - 0.75 * t,
-        curl: 0.03 + 0.34 * t * t,
-        round: 0.3,
-        phase: rnd() * 6,
-        ruffle: 0.04,
-        color: (u, v, o) => o.setScalar(0.5 + 0.5 * Math.pow(v, 0.6) + 0.06 * Math.abs(u) * v),
-      });
-      p.put(g, c.clone().multiplyScalar(0.86 + 0.14 * (1 - t)), petalAt(-i * golden * 2, 0.004 + 0.042 * t, 0.045 - 0.03 * t, 0.05 + 0.74 * Math.pow(t, 1.5)));
-    }
-    const sepal = petal({ w: 0.03, h: 0.12, cols: 2, rows: 3, shape: ogive, fold: 0.3, curl: -0.1, leaf: true, color: leafColor("#17500e", "#3f921a", "#86bd3a") });
-    for (let i = 0; i < 3; i++) p.add(sepal, null, petalAt((i / 3) * Math.PI * 2 + 0.4, 0.04, 0.008, 1.38));
-    sepal.dispose();
-  }
-
-  function lotusBud(p: Parts, c: THREE.Color) {
-    const base = new THREE.Color("#fff4e0").lerp(c, 0.12);
-    const deep = c.clone().offsetHSL(0, 0.3, -0.12);
-    const color = (u: number, v: number, o: THREE.Color) => {
-      o.copy(base).lerp(c, THREE.MathUtils.smoothstep(v, 0.2, 0.65));
-      o.lerp(deep, THREE.MathUtils.smoothstep(v, 0.6, 1) * 0.8);
-      o.multiplyScalar(1 - 0.06 * Math.cos(u * Math.PI * 4) ** 2);
-    };
-    const layers = [
-      { n: 5, h: 0.3, w: 0.078, tilt: 0.42, curl: -0.42, r: 0.025, ph: 0 },
-      { n: 5, h: 0.29, w: 0.068, tilt: 0.24, curl: -0.28, r: 0.015, ph: 0.63 },
-      { n: 3, h: 0.27, w: 0.06, tilt: 0.1, curl: -0.14, r: 0.005, ph: 0.3 },
-    ];
-    for (const L of layers) {
-      const g = petal({ w: L.w, h: L.h, cols: 4, rows: 6, shape: ogive, cup: 0.75, curl: L.curl, color });
-      for (let i = 0; i < L.n; i++) p.add(g, null, petalAt((i / L.n) * Math.PI * 2 + L.ph, L.r, 0.0, L.tilt));
-      g.dispose();
-    }
-    const sepal = petal({ w: 0.035, h: 0.09, cols: 2, rows: 3, shape: ogive, cup: 0.5, curl: 0.05, color: leafColor("#1b5a0f", "#62a81e", "#9ccb3e") });
-    for (let i = 0; i < 4; i++) p.add(sepal, null, petalAt((i / 4) * Math.PI * 2 + 0.3, 0.03, 0.005, 1.15));
-    sepal.dispose();
-  }
-
-  function orchidFlower(p: Parts, c: THREE.Color, m: THREE.Matrix4, size: number) {
-    const white = new THREE.Color("#fffafc");
-    const tepal = petal({
-      w: 0.022,
-      h: 0.065,
-      cols: 2,
-      rows: 3,
-      shape: ogive,
-      cup: 0.3,
-      curl: 0.12,
-      color: (_u, v, o) => o.copy(white).lerp(c, THREE.MathUtils.smoothstep(v, 0.05, 0.6)),
-    });
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + Math.PI / 2;
-      p.add(tepal, null, m.clone().multiply(petalAt(a, 0.004, 0, 1.35, size * (i === 0 ? 0.85 : 1))));
-    }
-    tepal.dispose();
-    const deep = c.clone().multiplyScalar(0.55);
-    const lip = petal({
-      w: 0.022,
-      h: 0.045,
-      cols: 4,
-      rows: 2,
-      shape: fan,
-      cup: 0.9,
-      ruffle: 0.3,
-      round: 0.4,
-      color: (_u, v, o) => o.set("#ffe9a8").lerp(deep, THREE.MathUtils.smoothstep(v, 0.2, 0.7)),
-    });
-    p.add(lip, null, m.clone().multiply(petalAt(-Math.PI / 2, 0.006, 0.006, 1.0, size)));
-    lip.dispose();
-    p.add(bead, "#fff8ee", m.clone().multiply(trs(0, 0.008, -0.004, 0, 0, 0.007 * size, 0.01 * size, 0.007 * size)));
-  }
-
-  function buildItem(kind: KrathongKind, hex: string | undefined): PartGeo {
+  function buildProceduralBase(base: KrathongBase): PartGeo {
     const p = new Parts();
-    const c = new THREE.Color(hex ?? defaultColor(kind) ?? "#ffffff");
-    switch (kind) {
-      case "marigold":
-        marigold(p, c);
-        break;
-      case "rose":
-        rose(p, c);
-        break;
-      case "lotus":
-        lotusBud(p, c);
-        break;
-      case "orchid": {
-        // short arching spray: two open flowers and a bud on a green stem lying over the leaf
-        const curve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-0.1, 0.006, 0.02),
-          new THREE.Vector3(-0.02, 0.03, 0),
-          new THREE.Vector3(0.06, 0.045, -0.01),
-          new THREE.Vector3(0.11, 0.04, -0.03),
-        ]);
-        p.put(new THREE.TubeGeometry(curve, 10, 0.0035, 4), "#5d8f3c", new THREE.Matrix4());
-        const flowerAt = (t: number) => {
-          const pt = curve.getPointAt(t);
-          return trs(pt.x, pt.y + 0.004, pt.z, -0.6 + t, 0.35, 1.5).multiply(new THREE.Matrix4().makeRotationX(0.5));
-        };
-        orchidFlower(p, c, flowerAt(0.25), 1.1);
-        orchidFlower(p, c, flowerAt(0.62), 0.95);
-        const end = curve.getPointAt(1);
-        p.add(sphere, c, trs(end.x, end.y, end.z, 0, 0.6, 0.012, 0.022, 0.012));
-        break;
-      }
-      case "jasmine": {
-        const rnd = rng(3);
-        const tepal = petal({
-          w: 0.011,
-          h: 0.034,
-          cols: 2,
-          rows: 2,
-          shape: ogive,
-          cup: 0.3,
-          curl: 0.1,
-          color: (_u, v, o) => o.set("#eef0d2").lerp(new THREE.Color("#fffdf6"), Math.min(1, v * 2.5)),
-        });
-        const spots: [number, number][] = [[0, 0], [0.065, 0.04], [-0.06, 0.045], [0.012, -0.07], [-0.065, -0.04]];
-        for (const [x, z] of spots) {
-          const m = trs(x, 0.014, z, rnd() * 6, (rnd() - 0.5) * 0.4, 1.4);
-          for (let i = 0; i < 6; i++) p.add(tepal, null, m.clone().multiply(petalAt((i / 6) * Math.PI * 2, 0.003, 0, 1.25 + rnd() * 0.15)));
-          p.add(bead, "#d9d07a", m.clone().multiply(trs(0, 0.004, 0, 0, 0, 0.005)));
+    const top = BASE_TOP[base];
+    const rnd = rng(base.length * 31 + 7);
+
+    if (base === "coconut") {
+      const shell = lathe(
+        [
+          [0, 0.0],
+          [0.42, 0.0],
+          [0.64, 0.03],
+          [0.8, 0.095],
+          [0.895, 0.18],
+          [0.93, 0.26],
+          [0.928, 0.305],
+          [0.9, 0.312],
+          [0.875, 0.305],
+          [0.86, 0.28],
+          [0.83, 0.235],
+          [0.78, top],
+          [0.42, top],
+          [0, top],
+        ],
+        56
+      );
+      const pos = shell.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        const r = Math.hypot(x, z);
+        if (r > 0.1) {
+          const ang = Math.atan2(z, x);
+          const lobe = 1 + 0.022 * Math.cos(ang * 3 + 0.4) * THREE.MathUtils.smoothstep(r, 0.2, 0.85);
+          pos.setX(i, x * lobe);
+          pos.setZ(i, z * lobe);
+          if (y > 0.25) {
+            pos.setY(i, y + 0.008 * Math.sin(ang * 5 + 1.1) + 0.004 * Math.cos(ang * 9));
+          }
         }
-        tepal.dispose();
-        for (const [x, z] of [[0.065, -0.02], [-0.02, 0.07], [0.04, 0.065]]) {
-          p.add(jasmineBud, null, trs(x, 0.004, z, 0, 1.2 + rnd() * 0.3, 1).multiply(new THREE.Matrix4().makeRotationY(rnd() * 6)));
-        }
-        break;
       }
-      case "candle": {
-        p.add(candle, null, new THREE.Matrix4());
-        for (let i = 0; i < 3; i++) {
-          const a = i * 2.1 + 0.4;
-          p.add(bead, "#fbf1dc", trs(Math.cos(a) * 0.041, 0.345 - i * 0.02, Math.sin(a) * 0.041, 0, 0, 0.008, 0.032 + i * 0.008, 0.008));
+      shell.computeVertexNormals();
+      paint(shell, (x, y, z, o) => {
+        const r = Math.hypot(x, z);
+        const ang = Math.atan2(z, x);
+        const isCutRim = y > 0.292 && r > 0.86 && r < 0.935;
+        const isInner = y > 0.195 && r < 0.86;
+        if (isCutRim) {
+          o.set("#b88654").lerp(new THREE.Color("#d4a672"), THREE.MathUtils.smoothstep(r, 0.865, 0.92));
+        } else if (isInner) {
+          o.set("#3d2314").lerp(new THREE.Color("#5b3720"), THREE.MathUtils.smoothstep(y, 0.2, 0.3));
+        } else {
+          o.set("#321b0f").lerp(new THREE.Color("#5c3620"), 0.5 + 0.5 * Math.sin(ang * 7 + y * 14));
+          o.multiplyScalar(0.86 + 0.16 * hash(x, y, z));
         }
-        p.add(cyl, "#2a1d14", trs(0, 0.4, 0, 0, 0.08, 0.0035, 0.032, 0.0035));
-        p.add(flame, null, trs(0, 0.405, 0, 0, 0, 1), true);
-        break;
-      }
-      case "incense": {
-        for (let i = 0; i < 3; i++) {
-          const a = (i / 3) * Math.PI * 2 + 0.3;
-          const tilt = 0.12;
-          const m = trs(Math.cos(a) * 0.012, 0, Math.sin(a) * 0.012, -a, -tilt, 1);
-          p.add(stick, null, m.clone().multiply(trs(0, 0.28, 0, 0, 0, 0.0055, 0.56, 0.0055)));
-          p.add(cyl, "#8c8a86", m.clone().multiply(trs(0, 0.567, 0, 0, 0, 0.0062, 0.014, 0.0062)));
-          p.add(ember, null, m.clone().multiply(trs(0, 0.578, 0, 0, 0, 0.0075, 0.011, 0.0075)), true);
+      });
+      p.put(shell, null, new THREE.Matrix4(), "coconut");
+    } else {
+      // Crystal ice lotus bowl (น้ำแข็ง)
+      const hull = lathe(
+        [
+          [0, 0.0],
+          [0.56, 0.0],
+          [0.76, 0.04],
+          [0.88, 0.12],
+          [0.92, 0.21],
+          [0.9, 0.285],
+          [0.85, 0.295],
+          [0.8, 0.278],
+          [0.76, top],
+          [0.42, top],
+          [0, top],
+        ],
+        64
+      );
+      const hPos = hull.attributes.position;
+      for (let i = 0; i < hPos.count; i++) {
+        const x = hPos.getX(i);
+        const y = hPos.getY(i);
+        const z = hPos.getZ(i);
+        const r = Math.hypot(x, z);
+        if (r > 0.2 && y < 0.29) {
+          const flute = 1 + 0.025 * Math.cos(Math.atan2(z, x) * 12) * THREE.MathUtils.smoothstep(y, 0.02, 0.22);
+          hPos.setX(i, x * flute);
+          hPos.setZ(i, z * flute);
         }
-        break;
       }
-      case "flag": {
-        p.add(cyl, "#b8892a", trs(0, 0.25, 0, 0, 0, 0.006, 0.5, 0.006));
-        p.add(bead, "#f1c64a", trs(0, 0.505, 0, 0, 0, 0.012));
-        const light = c.clone().lerp(WHITE, 0.35);
-        const pennant = petal({
-          w: 0.075,
-          h: 0.22,
-          cols: 2,
-          rows: 6,
-          shape: (v) => 1 - v,
-          wave: 0.05,
-          color: (u, v, o) => o.copy(c).lerp(light, (1 - Math.abs(u)) * 0.4 + v * 0.2),
-        });
-        p.put(pennant, null, new THREE.Matrix4().makeTranslation(0.004, 0.42, 0).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)));
-        break;
+      hull.computeVertexNormals();
+      paint(hull, (_x, y, _z, o) => {
+        o.set("#b6ebff").lerp(new THREE.Color("#f0fbff"), THREE.MathUtils.smoothstep(y, 0.05, 0.29));
+      });
+      p.put(hull, null, new THREE.Matrix4(), "ice");
+
+      const icePetal = closedPetal3D({
+        w: 0.17,
+        h: 0.28,
+        thickness: 0.055,
+        cup: 0.36,
+        curl: 0.06,
+        pinch: 0.015,
+        outward: true,
+        shape: lotusOutline,
+        rows: 7,
+        radialSegs: 12,
+        color: (_u, v, _side, o) => o.set("#bceeff").lerp(new THREE.Color("#f6fcff"), THREE.MathUtils.smoothstep(v, 0.3, 1.0)),
+      });
+      const tiers = [
+        { n: 12, r: 0.88, y: 0.02, tilt: 0.72, s: 1.0, ph: 0 },
+        { n: 12, r: 0.85, y: 0.11, tilt: 0.38, s: 0.9, ph: 0.5 },
+      ];
+      for (const t of tiers) {
+        for (let i = 0; i < t.n; i++) {
+          const a = ((i + t.ph) / t.n) * Math.PI * 2;
+          p.add(icePetal, null, petalAt(a, t.r, t.y, t.tilt, t.s), "ice");
+        }
+      }
+      icePetal.dispose();
+
+      const frostCore = lathe(
+        [
+          [0, 0.05],
+          [0.54, 0.05],
+          [0.58, 0.16],
+          [0.52, top - 0.025],
+          [0, top - 0.025],
+        ],
+        28
+      );
+      paint(frostCore, (_x, y, _z, o) => o.set("#d8f3ff").lerp(new THREE.Color("#ffffff"), y / top));
+      p.put(frostCore, null, new THREE.Matrix4(), "petal");
+
+      for (let i = 0; i < 45; i++) {
+        const a = rnd() * Math.PI * 2;
+        const r = 0.25 + rnd() * 0.58;
+        const y = 0.07 + rnd() * 0.16;
+        const s = 0.008 + rnd() * 0.014;
+        p.add(bead, "#ffffff", trs(Math.cos(a) * r, y, Math.sin(a) * r, a, 0, s, s * 1.9, s), "petal");
+      }
+
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        p.add(bead, HDR(0.45, 0.95, 1.35), trs(Math.cos(a) * 0.88, 0.27, Math.sin(a) * 0.88, 0, 0, 0.014, 0.014, 0.014), "glow");
       }
     }
+
     return p.build();
   }
 
-  /** Banana-leaf wrapped drum with a flat green top (banana + lotus bases). */
-  function leafBody(p: Parts, top: number, radius: number) {
-    const body = paint(
+  function buildFlagItem(hex: string | undefined): PartGeo {
+    const p = new Parts();
+    const c = new THREE.Color(hex ?? defaultColor("flag") ?? "#e8b923");
+    p.add(cyl, "#c4962c", trs(0, 0.25, 0, 0, 0, 0.0065, 0.5, 0.0065), "metal");
+    p.put(
       lathe(
         [
           [0, 0],
-          [radius * 0.74, 0],
-          [radius * 0.86, 0.015],
-          [radius * 0.95, 0.06],
-          [radius * 0.99, 0.15],
-          [radius, top - 0.015],
-          [radius * 0.98, top],
-          [radius * 0.66, top],
-          [radius * 0.3, top],
-          [0, top],
+          [0.016, 0.008],
+          [0.018, 0.022],
+          [0.01, 0.042],
+          [0, 0.056],
         ],
-        48
+        10
       ),
-      (x, y, z, o) => {
-        const r = Math.hypot(x, z);
-        const ang = Math.atan2(z, x);
-        if (y < 0.001) {
-          o.set("#e6dfb4").multiplyScalar(0.85 + 0.15 * Math.sin(r * 60)); // banana-trunk slice
-        } else if (y > top - 0.001 && r < radius * 0.97) {
-          o.set("#2a6c10").lerp(new THREE.Color("#5c9f1a"), 1 - r / radius); // flat leaf top, radial strips
-          o.multiplyScalar(0.86 + 0.14 * (0.5 + 0.5 * Math.sin(ang * 24)));
-        } else {
-          o.set("#1f5c0d").lerp(new THREE.Color("#6aa91c"), y / top); // wrapped leaf side, fibre bands
-          o.multiplyScalar(0.84 + 0.16 * (0.5 + 0.5 * Math.sin(ang * 24)));
-        }
-      }
+      "#f2c84b",
+      trs(0, 0.495, 0),
+      "metal"
     );
-    // UVs into the leaf area: planar across the top (one leaf disc, midrib through the centre),
-    // a mirrored wrap around the side so the veins never jump at a seam
-    const pos = body.attributes.position;
-    const uv = body.attributes.uv as THREE.BufferAttribute;
-    const span = LEAF_U1 - LEAF_U0;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const z = pos.getZ(i);
-      if (y > top - 0.001) uv.setXY(i, (DISC_U0 + DISC_U1) / 2 + (x / radius) * (DISC_U1 - DISC_U0) * 0.45, 0.5 + (z / radius) * 0.45);
-      else {
-        const f = ((Math.atan2(z, x) / (Math.PI * 2)) * 6 + 6) % 1;
-        uv.setXY(i, LEAF_U0 + span * Math.abs(f * 2 - 1), y / top);
-      }
-    }
-    body.userData.leaf = true;
-    p.put(body, null, new THREE.Matrix4());
-  }
 
-  function buildBase(base: KrathongBase): PartGeo {
-    const p = new Parts();
-    const top = BASE_TOP[base];
-    const rnd = rng(base.length * 31);
-    if (base === "banana") {
-      leafBody(p, top, 0.76);
-      // กลีบใบตองพับ: wide folded leaf pieces with a rounded-to-pointed tip, standing almost upright and
-      // overlapping side by side like fish scales, in three tiers that form the wall of the krathong
-      const tiers = [
-        { r: 0.8, y: 0.0, tilt: 0.3, s: 1.0, ph: 0, dark: "#164f0b", light: "#7cb81c" },
-        { r: 0.775, y: 0.085, tilt: 0.2, s: 0.97, ph: 0.5, dark: "#1a5c0d", light: "#93c622" },
-        { r: 0.75, y: 0.17, tilt: 0.12, s: 0.92, ph: 0, dark: "#1f680f", light: "#abd42a" },
-      ];
-      const n = 16;
-      for (const t of tiers) {
-        const g = petal({ w: 0.2, h: 0.3, cols: 6, rows: 5, shape: leafTip, fold: 0.35, curl: 0.05, leaf: true, color: leafColor(t.dark, t.light, "#c2dc5a") });
-        for (let i = 0; i < n; i++) {
-          p.add(g, WHITE.clone().multiplyScalar(0.9 + rnd() * 0.14), petalAt(((i + t.ph) / n) * Math.PI * 2, t.r, t.y, t.tilt, t.s, 0.15));
-        }
-        g.dispose();
-      }
-    } else if (base === "lotus") {
-      leafBody(p, top, 0.77);
-      // banana leaf folded into rounded lotus petals (กลีบบัว), cupped and opening outward
-      const tiers = [
-        { n: 14, r: 0.79, y: -0.02, tilt: 0.95, s: 1.05, ph: 0, dark: "#164f0b", light: "#7cb81c" },
-        { n: 14, r: 0.79, y: 0.07, tilt: 0.6, s: 1.0, ph: 0.5, dark: "#1a5c0d", light: "#93c622" },
-        { n: 14, r: 0.78, y: 0.16, tilt: 0.3, s: 0.92, ph: 0, dark: "#1f680f", light: "#abd42a" },
-      ];
-      for (const t of tiers) {
-        const g = petal({ w: 0.22, h: 0.36, cols: 6, rows: 5, shape: ogive, cup: 0.55, curl: 0.1, leaf: true, color: leafColor(t.dark, t.light, "#c2dc5a") });
-        for (let i = 0; i < t.n; i++) {
-          p.add(g, WHITE.clone().multiplyScalar(0.9 + rnd() * 0.14), petalAt(((i + t.ph) / t.n) * Math.PI * 2, t.r, t.y, t.tilt, t.s));
-        }
-        g.dispose();
-      }
-    } else {
-      // round bread loaf: pale crumb at the foot, golden crust, browned shoulder, baked top
-      const body = paint(
-        lathe(
-          [
-            [0, 0],
-            [0.7, 0],
-            [0.8, 0.02],
-            [0.87, 0.07],
-            [0.9, 0.13],
-            [0.88, 0.19],
-            [0.82, 0.24],
-            [0.7, top - 0.003],
-            [0.4, top],
-            [0, top],
-          ],
-          40
-        ),
-        (x, y, z, o) => {
-          const r = Math.hypot(x, z);
-          o.set("#f2d6a0").lerp(new THREE.Color("#c27a33"), THREE.MathUtils.smoothstep(y, 0.0, 0.2));
-          if (y > 0.2) o.lerp(new THREE.Color("#d79b52"), THREE.MathUtils.smoothstep(0.8 - r, 0, 0.3));
-          o.multiplyScalar(0.9 + 0.14 * hash(x, y, z));
-        }
-      );
-      p.put(body, null, new THREE.Matrix4());
-      // a crown of baked bread petals around the shoulder, each scored down the middle
-      const n = 16;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        const m = new THREE.Matrix4().makeRotationY(Math.PI / 2 - a);
-        m.multiply(new THREE.Matrix4().makeRotationX(-0.35)).multiply(new THREE.Matrix4().makeScale(0.16, 0.075, 0.2));
-        m.setPosition(Math.cos(a) * 0.72, top - 0.035, Math.sin(a) * 0.76);
-        p.add(breadLobe, WHITE.clone().multiplyScalar(0.92 + rnd() * 0.12), m);
-        const score = new THREE.Matrix4().makeRotationY(Math.PI / 2 - a).multiply(new THREE.Matrix4().makeScale(0.006, 0.012, 0.12));
-        score.setPosition(Math.cos(a) * 0.73, top + 0.032, Math.sin(a) * 0.73);
-        p.add(bead, "#8a4a1c", score);
-      }
-    }
+    const light = c.clone().lerp(WHITE, 0.35);
+    const gold = new THREE.Color("#f3cc4b");
+    const pennant = petal({
+      w: 0.082,
+      h: 0.24,
+      cols: 6,
+      rows: 10,
+      shape: (v) => 1 - v * 0.94,
+      wave: 0.045,
+      color: (u, v, o) => {
+        o.copy(c).lerp(light, (1 - Math.abs(u)) * 0.35 + v * 0.22);
+        const edge = Math.abs(u) > 0.8 || v < 0.05 || v > 0.9;
+        const diamond = Math.abs(u) * 2.2 + Math.abs(v - 0.32) * 3.8 < 0.45;
+        if (edge || diamond) o.lerp(gold, 0.78);
+      },
+    });
+    p.put(pennant, null, trs(0.005, 0.415, 0, 0, -Math.PI / 2), "petal");
+    p.add(bead, "#f2c84b", trs(0.245, 0.415, 0, 0, 0, 0.009, 0.012, 0.009), "metal");
     return p.build();
   }
 
-  const itemGeo = (kind: KrathongKind, color: string | undefined) => {
-    const key = `${kind}|${color ?? ""}`;
-    let g = cacheItems.get(key);
-    if (!g) cacheItems.set(key, (g = buildItem(kind, color)));
-    return g;
-  };
-  const baseGeo = (base: KrathongBase) => {
-    let g = cacheBases.get(base);
-    if (!g) cacheBases.set(base, (g = buildBase(base)));
-    return g;
-  };
+  function loadGlbTemplate(
+    key: string,
+    url: string,
+    mode: "width" | "height",
+    target: number,
+    isBase: boolean,
+    fx?: ItemFx
+  ): Promise<LoadedTemplate> {
+    const cached = glbCache.get(key);
+    if (cached) return Promise.resolve(cached);
+    const pending = glbPending.get(key);
+    if (pending) return pending;
 
-  function meshes(g: PartGeo, target: THREE.Object3D) {
-    if (g.solid) target.add(new THREE.Mesh(g.solid, solidMat));
-    if (g.glow) target.add(new THREE.Mesh(g.glow, glowMat));
+    const promise = loader.loadAsync(url).then((gltf) => {
+      if (disposed) {
+        disposeObjectSubtree(gltf.scene);
+        return { scene: new THREE.Group(), width: 1, height: 1, deckY: 0.4, fx };
+      }
+
+      if (isBase && WICKED_BASES.has(key)) stripWick(gltf.scene);
+      gltf.scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(gltf.scene);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      const denom = mode === "height" ? size.y || 1 : Math.max(size.x, size.z) || 1;
+      const scale = target / denom;
+
+      const root = new THREE.Group();
+      gltf.scene.scale.setScalar(scale);
+      gltf.scene.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+      root.add(gltf.scene);
+
+      root.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.userData.krBucket = "glb";
+        const matList = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of matList) {
+          if (!m) continue;
+          const std = m as THREE.MeshStandardMaterial;
+          if (std.isMeshStandardMaterial) {
+            if (!std.roughnessMap && std.roughness > 0.92) std.roughness = 0.72;
+            if (std.map) std.map.anisotropy = 4;
+          }
+          // the ice body's frosted deck is near-white and glares under the key light: tone it down
+          if (std.isMeshStandardMaterial && std.name === "v2_ice_frost") std.color.multiplyScalar(0.62);
+          // transmission (the ice body GLB) renders a low-res extra pass that comes out as black blocks
+          // through the water Reflector + bloom chain; fake the glass with plain transparency instead
+          const phys = m as THREE.MeshPhysicalMaterial;
+          if (phys.isMeshPhysicalMaterial && phys.transmission > 0) {
+            // see-through and a cool glass tint; a near-opaque white blows out under the key light + bloom
+            phys.opacity = Math.min(phys.opacity, 1 - phys.transmission * 0.75);
+            phys.color.multiply(new THREE.Color(0.62, 0.78, 0.9));
+            phys.transmission = 0;
+            phys.transparent = true;
+            phys.depthWrite = false;
+          }
+        }
+      });
+
+      root.updateMatrixWorld(true);
+      const normW = Math.max(size.x, size.z) * scale;
+      const normH = size.y * scale;
+      let deckY = normH * 0.62;
+
+      if (isBase) {
+        const origins = [
+          new THREE.Vector3(0, 5, 0),
+          new THREE.Vector3(0.18, 5, 0),
+          new THREE.Vector3(-0.18, 5, 0),
+          new THREE.Vector3(0, 5, 0.18),
+          new THREE.Vector3(0, 5, -0.18),
+        ];
+        const down = new THREE.Vector3(0, -1, 0);
+        const ys: number[] = [];
+        for (const origin of origins) {
+          raycaster.set(origin, down);
+          const hits = raycaster.intersectObject(root, true);
+          if (hits.length > 0) ys.push(hits[0].point.y);
+        }
+        if (ys.length > 0) {
+          ys.sort((a, b) => a - b);
+          deckY = ys[Math.floor(ys.length / 2)];
+        }
+      }
+
+      const tpl: LoadedTemplate = { scene: root, width: normW, height: normH, deckY, fx };
+      glbCache.set(key, tpl);
+      glbPending.delete(key);
+      return tpl;
+    });
+
+    glbPending.set(key, promise);
+    return promise;
   }
 
-  const itemMatrix = (item: KrathongItem, base: KrathongBase) =>
-    trs(item.x, BASE_TOP[base], item.z, item.rotY, 0, item.scale, item.scale, item.scale);
+  // tip of every incense stick, found from the model itself (sticks fan out, so fixed offsets miss them)
+  const tipCache = new WeakMap<LoadedTemplate, THREE.Vector3[]>();
+  function stickTips(tpl: LoadedTemplate) {
+    let tips = tipCache.get(tpl);
+    if (tips) return tips;
+    const top: THREE.Vector3[] = [];
+    tpl.scene.updateMatrixWorld(true);
+    tpl.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || mesh.userData.krFx) return;
+      const pos = mesh.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        if (v.y > tpl.height * 0.8) top.push(v);
+      }
+    });
+    // group the top vertices into sticks by x gaps, keep each stick's highest point
+    top.sort((a, b) => a.x - b.x);
+    const sticks: THREE.Vector3[][] = [];
+    for (const v of top) {
+      const last = sticks[sticks.length - 1];
+      if (last && v.x - last[last.length - 1].x < tpl.height * 0.02) last.push(v);
+      else sticks.push([v]);
+    }
+    tips = sticks.map((c) => c.reduce((a, b) => (b.y > a.y ? b : a)));
+    tipCache.set(tpl, tips);
+    return tips;
+  }
+
+  function attachFx(group: THREE.Group, tpl: LoadedTemplate) {
+    if (!tpl.fx) return;
+    const before = group.children.length;
+    if (tpl.fx === "flame") {
+      const s = Math.max(0.75, Math.min(1.25, tpl.width * 5.2));
+      const f = new THREE.Mesh(flame, mats.glowMat);
+      f.position.set(0, tpl.height * 0.96, 0);
+      f.scale.setScalar(s);
+      f.userData.krBucket = "glow";
+      const a = new THREE.Mesh(flameAura, mats.auraMat);
+      a.position.copy(f.position);
+      a.scale.setScalar(s);
+      a.userData.krBucket = "aura";
+      group.add(f, a);
+    } else if (tpl.fx === "incense") {
+      for (const tip of stickTips(tpl)) {
+        const e = new THREE.Mesh(ember, mats.glowMat);
+        e.position.copy(tip);
+        e.scale.set(0.0065, 0.0095, 0.0065);
+        e.userData.krBucket = "glow";
+        const a = new THREE.Mesh(emberAura, mats.auraMat);
+        a.position.copy(e.position);
+        a.scale.set(0.015, 0.019, 0.015);
+        a.userData.krBucket = "aura";
+        group.add(e, a);
+      }
+    } else if (tpl.fx === "lantern") {
+      const c = new THREE.Mesh(lanternCore, mats.glowMat);
+      c.position.set(0, tpl.height * 0.45, 0);
+      c.scale.set(0.036, 0.055, 0.036);
+      c.userData.krBucket = "glow";
+      const a = new THREE.Mesh(lanternAura, mats.auraMat);
+      a.position.copy(c.position);
+      a.scale.set(0.075, 0.11, 0.075);
+      a.userData.krBucket = "aura";
+      group.add(c, a);
+    }
+    // tag the glow meshes so the scene can hide them while the item is unlit (and pop them in when lit)
+    for (const m of group.children.slice(before)) {
+      m.userData.krFx = true;
+      m.userData.krS = m.scale.clone();
+    }
+  }
+
+  function applyTint(instance: THREE.Group, kind: KrathongKind, hex: string | undefined) {
+    if (!hex || hex === defaultColor(kind)) return;
+    const tint = new THREE.Color(hex).lerp(WHITE, 0.25);
+    instance.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh || mesh.userData.krBucket !== "glb") return;
+      const swap = (mat: THREE.Material, idx: number) => {
+        const key = `${kind}|${hex}|${mat.uuid}|${idx}`;
+        let cloned = tintedMaterials.get(key);
+        if (!cloned) {
+          cloned = mat.clone();
+          const std = cloned as THREE.MeshStandardMaterial;
+          if (std.color) std.color.copy(tint);
+          tintedMaterials.set(key, cloned);
+        }
+        return cloned;
+      };
+      if (Array.isArray(mesh.material)) {
+        mesh.material = mesh.material.map((m, i) => swap(m, i));
+      } else if (mesh.material) {
+        mesh.material = swap(mesh.material, 0);
+      }
+    });
+  }
+
+  function populateProcedural(g: PartGeo, target: THREE.Object3D, mergedFlag = false) {
+    for (const b of BUCKETS) {
+      const geo = g[b];
+      if (!geo) continue;
+      const mesh = new THREE.Mesh(geo, mats.byBucket[b]);
+      mesh.userData.krBucket = b;
+      if (mergedFlag) mesh.userData.krMerged = true;
+      target.add(mesh);
+    }
+  }
+
+  const procBaseGeo = (base: KrathongBase) => {
+    let g = procBases.get(base);
+    if (!g) procBases.set(base, (g = buildProceduralBase(base)));
+    return g;
+  };
+
+  const procFlagGeo = (color: string | undefined) => {
+    const key = `flag|${color ?? ""}`;
+    let g = procItems.get(key);
+    if (!g) procItems.set(key, (g = buildFlagItem(color)));
+    return g;
+  };
+
+  const baseTop = (base: KrathongBase) => measuredBaseTop.get(base) ?? BASE_TOP[base];
+
+  function populateGlbBase(base: KrathongBase, target: THREE.Group, onReady?: () => void) {
+    const url = BASE_GLB[base];
+    if (!url) return;
+    const key = `base:${base}`;
+    const cached = glbCache.get(key);
+    if (cached) {
+      measuredBaseTop.set(base, cached.deckY);
+      target.add(cached.scene.clone());
+      return;
+    }
+    void loadGlbTemplate(key, url, "width", BASE_WIDTH[base] ?? 1.92, true).then((tpl) => {
+      if (disposed) return;
+      measuredBaseTop.set(base, tpl.deckY);
+      target.add(tpl.scene.clone());
+      onReady?.();
+      opts?.onUpdate?.();
+    });
+  }
+
+  function populateGlbItem(item: KrathongItem, target: THREE.Group, onReady?: () => void) {
+    const spec = ITEM_GLB[item.kind];
+    if (!spec) return;
+    const key = `item:${item.kind}`;
+    const finish = (tpl: LoadedTemplate) => {
+      const inst = tpl.scene.clone();
+      applyTint(inst, item.kind, item.color);
+      target.add(inst);
+      attachFx(target, tpl);
+    };
+    const cached = glbCache.get(key);
+    if (cached) {
+      finish(cached);
+      return;
+    }
+    void loadGlbTemplate(key, spec.url, spec.mode, spec.target, false, spec.fx).then((tpl) => {
+      if (disposed) return;
+      finish(tpl);
+      onReady?.();
+      opts?.onUpdate?.();
+    });
+  }
 
   return {
     BASE_TOP,
-    /** Unmerged base (shared geometry): editor. */
+    baseTop,
     baseGroup(base: KrathongBase) {
       const g = new THREE.Group();
-      meshes(baseGeo(base), g);
+      if (BASE_GLB[base]) {
+        populateGlbBase(base, g);
+      } else {
+        populateProcedural(procBaseGeo(base), g);
+      }
       return g;
     },
-    /** One placed item (shared geometry): editor picks and drags these. */
     itemGroup(item: KrathongItem, base: KrathongBase) {
       const g = new THREE.Group();
-      meshes(itemGeo(item.kind, item.color), g);
-      g.position.set(item.x, BASE_TOP[base], item.z);
+      if (ITEM_GLB[item.kind]) {
+        populateGlbItem(item, g);
+      } else {
+        populateProcedural(procFlagGeo(item.color), g);
+      }
+      g.position.set(item.x, baseTop(base), item.z);
       g.rotation.y = item.rotY;
       g.scale.setScalar(item.scale);
       return g;
     },
-    /** Whole krathong merged into 1-2 meshes (river). Call disposeMerged() when removing it. */
     buildKrathong(payload: KrathongPayload) {
-      const solid: THREE.BufferGeometry[] = [];
-      const glow: THREE.BufferGeometry[] = [];
-      const addAll = (g: PartGeo, m: THREE.Matrix4) => {
-        if (g.solid) solid.push(g.solid.clone().applyMatrix4(m));
-        if (g.glow) glow.push(g.glow.clone().applyMatrix4(m));
-      };
-      addAll(baseGeo(payload.base), new THREE.Matrix4());
-      for (const it of payload.items) addAll(itemGeo(it.kind, it.color), itemMatrix(it, payload.base));
       const group = new THREE.Group();
-      const finish = (list: THREE.BufferGeometry[], mat: THREE.Material) => {
-        if (!list.length) return;
-        const merged = mergeGeometries(list, false);
-        for (const g of list) g.dispose();
-        const mesh = new THREE.Mesh(merged, mat);
-        mesh.userData.krMerged = true;
-        group.add(mesh);
+      const baseSlot = new THREE.Group();
+      const itemsSlot = new THREE.Group();
+      itemsSlot.position.y = baseTop(payload.base);
+      group.add(baseSlot, itemsSlot);
+
+      if (BASE_GLB[payload.base]) {
+        populateGlbBase(payload.base, baseSlot, () => {
+          itemsSlot.position.y = baseTop(payload.base);
+        });
+      } else {
+        populateProcedural(procBaseGeo(payload.base), baseSlot);
+      }
+
+      const procBuckets: Record<Bucket, THREE.BufferGeometry[]> = {
+        leaf: [],
+        petal: [],
+        bread: [],
+        coconut: [],
+        metal: [],
+        ice: [],
+        glow: [],
+        aura: [],
       };
-      finish(solid, solidMat);
-      finish(glow, glowMat);
+
+      for (const it of payload.items) {
+        if (ITEM_GLB[it.kind]) {
+          const holder = new THREE.Group();
+          holder.position.set(it.x, 0, it.z);
+          holder.rotation.y = it.rotY;
+          holder.scale.setScalar(it.scale);
+          populateGlbItem(it, holder);
+          itemsSlot.add(holder);
+        } else {
+          const pg = procFlagGeo(it.color);
+          const m = trs(it.x, 0, it.z, it.rotY, 0, it.scale, it.scale, it.scale);
+          for (const b of BUCKETS) {
+            const geo = pg[b];
+            if (geo) procBuckets[b].push(geo.clone().applyMatrix4(m));
+          }
+        }
+      }
+
+      for (const b of BUCKETS) {
+        const list = procBuckets[b];
+        if (!list.length) continue;
+        const merged = mergeGeometries(list, false);
+        for (const geo of list) geo.dispose();
+        if (!merged) continue;
+        const mesh = new THREE.Mesh(merged, mats.byBucket[b]);
+        mesh.userData.krMerged = true;
+        mesh.userData.krBucket = b;
+        itemsSlot.add(mesh);
+      }
+
       return group;
     },
-    /** Subtle flame/ember flicker shared by every glow mesh. Returns the factor (for lights). Skip under reduced motion. */
     flicker(t: number) {
-      const k = 0.9 + 0.07 * Math.sin(t * 11.3) + 0.05 * Math.sin(t * 17.9 + 1.3) + 0.03 * Math.sin(t * 29.1);
-      glowMat.color.setScalar(k);
+      // gentle candle breathing: ±6%, slow, so the shared glow never strobes across the bloom threshold
+      const k = 0.9 + 0.04 * Math.sin(t * 3.1) + 0.02 * Math.sin(t * 5.3 + 1.3);
+      mats.glowMat.color.setScalar(k);
+      mats.auraMat.opacity = 0.28 + 0.08 * k;
       return k;
     },
-    /** Disposes only the geometry buildKrathong() created; shared meshes the caller added (halo) are left alone. */
     disposeMerged(group: THREE.Object3D) {
       group.traverse((o) => {
         if (o.userData.krMerged) (o as THREE.Mesh).geometry.dispose();
       });
     },
     dispose() {
+      disposed = true;
       for (const g of owned) g.dispose();
-      for (const c of [...cacheItems.values(), ...cacheBases.values()]) {
-        c.solid?.dispose();
-        c.glow?.dispose();
+      for (const c of [...procItems.values(), ...procBases.values()]) {
+        for (const b of BUCKETS) c[b]?.dispose();
       }
-      solidMat.dispose();
-      glowMat.dispose();
-      tex.map.dispose();
-      tex.rough.dispose();
+      for (const tpl of glbCache.values()) {
+        disposeObjectSubtree(tpl.scene);
+      }
+      glbCache.clear();
+      glbPending.clear();
+      for (const m of tintedMaterials.values()) m.dispose();
+      tintedMaterials.clear();
+      mats.dispose();
     },
   };
 }
