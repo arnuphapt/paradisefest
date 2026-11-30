@@ -13,6 +13,7 @@ const MAX_SENDER_NAME_LENGTH = 60;
 const MAX_WISH_LENGTH = 200;
 const MAX_PAYLOAD_CHARS = 6000;
 const TITLE = "ลอยกระทง";
+const YIPENG_TITLE = "ยี่เป็งเชียงใหม่";
 
 export async function createKrathongGift(
   _prevState: CreateKrathongState,
@@ -30,7 +31,7 @@ export async function createKrathongGift(
     return { status: "error", error: "ข้อมูลกระทงไม่ถูกต้อง" };
   }
   const payload = parseKrathongPayload(parsedJson);
-  if (!payload || payload.items.length === 0) {
+  if (!payload || (payload.items.length === 0 && !payload.yipeng)) {
     return { status: "error", error: "กรุณาเพิ่มของตกแต่งอย่างน้อย 1 ชิ้น" };
   }
   // The checkbox is the source of truth for sharing the wish, not the client payload.
@@ -59,21 +60,21 @@ export async function createKrathongGift(
     const { data, error } = await supabase.rpc("create_gift", {
       p_type: "krathong",
       p_payload: payload,
-      p_title: TITLE,
+      p_title: payload.yipeng ? YIPENG_TITLE : TITLE,
       p_message: wish,
       p_sender_name: senderName,
     });
 
     if (error || typeof data !== "string" || !data) {
-      return { status: "error", error: "ไม่สามารถสร้างลิงก์ของขวัญได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง" };
+      return { status: "error", error: "สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง" };
     }
 
     updateTag("gift-counts");
     updateTag("krathong-river");
     updateTag(`gift:${data}`);
 
-    return { status: "success", slug: data, title: TITLE };
+    return { status: "success", slug: data, title: payload.yipeng ? YIPENG_TITLE : TITLE };
   } catch {
-    return { status: "error", error: "เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง" };
+    return { status: "error", error: "เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง" };
   }
 }

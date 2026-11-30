@@ -26,10 +26,10 @@ export default async function CreateFeaturePage({ params }: { params: Promise<{ 
         </div>
         <section className="coming-soon-sheet">
           <Tape color="blue" className="tape-tc" />
-          <span className="stamp stamp--soon coming-soon-status">กำลังเตรียมให้ใช้งาน</span>
+          <span className="stamp stamp--soon coming-soon-status">กำลังทำอยู่</span>
           <h1>{feature.name}</h1>
           <p>{feature.description}</p>
-          <p>เรากำลังเตรียมของขวัญชิ้นนี้ให้คุณ<br />ระหว่างนี้ ลองส่งต่อความรู้สึกผ่านการ์ดคำถามกันก่อนไหม</p>
+          <p>ของขวัญชิ้นนี้ยังทำไม่เสร็จ<br />ระหว่างรอ ลองทำการ์ดคำถามส่งให้ใครสักคนก่อนไหม</p>
           <div className="mt-7 flex flex-wrap gap-4">
             <Link href="/create/deeptalk" className="sticker sticker--primary sticker--md">ลองแต่งการ์ดคำถาม</Link>
             <Link href="/" className="sticker sticker--ghost sticker--md">เลือกของขวัญอื่น</Link>

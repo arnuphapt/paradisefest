@@ -7,23 +7,21 @@ import { SiteHeader } from "@/components/site-header";
 import { FEATURES, type FeatureType } from "@/lib/features";
 import { getGiftCounts } from "@/lib/gifts";
 
-// Catalogue order; any feature not listed here (a 7th tile and beyond) follows in FEATURES order.
-const cardOrder: string[] = ["deeptalk", "xmas", "krathong", "bouquet", "tarot", "booth"];
+// Catalogue order; any feature not listed here (a 5th tile and beyond) follows in FEATURES order.
+const cardOrder: string[] = ["deeptalk", "krathong", "valentine", "xmas"];
 const liveTypes = new Set<string>(["deeptalk", "krathong"]);
 const labels: Record<FeatureType, { title: string; action: string; detail: string }> = {
-  krathong: { title: "ลอยกระทง", action: "ลอยกระทง", detail: "ประกอบกระทง เขียนคำอธิษฐาน แล้วส่งความปรารถนาดีไปกับสายน้ำ" },
-  bouquet: { title: "ช่อดอกไม้", action: "ดูช่อดอกไม้", detail: "เลือกดอกไม้ทีละก้าน กระดาษห่อ ริบบิ้น และคำที่อยากบอกเขา" },
-  xmas: { title: "คริสต์มาส", action: "ดูของขวัญ", detail: "ห่อความรู้สึกดี ๆ ใส่กล่อง ผูกโบว์ แล้วรอให้เขาเปิด" },
-  tarot: { title: "ไพ่ทาโรต์", action: "ดูสำรับไพ่", detail: "พักสักนิด ตั้งคำถามในใจ แล้วเปิดไพ่ค้นหาคำตอบ" },
-  booth: { title: "โฟโต้บูธ", action: "ดูตู้ถ่ายรูป", detail: "เก็บสี่ช็อตที่เป็นเรา แต่งแถบรูป แล้วส่งความทรงจำให้กัน" },
-  deeptalk: { title: "ชวนคุยกัน", action: "เลือกการ์ดคำถาม", detail: "บางเรื่องเริ่มได้ด้วยคำถามเล็ก ๆ เลือกการ์ด แล้วเปิดใจทีละใบ" },
+  krathong: { title: "ลอยกระทง", action: "ลอยกระทง", detail: "แต่งกระทง เขียนคำอธิษฐาน แล้วปล่อยให้ลอยไปตามน้ำ" },
+  xmas: { title: "คริสต์มาส", action: "ดูของขวัญ", detail: "ห่อกล่อง ผูกโบว์ แล้วรอให้เขาเปิด" },
+  valentine: { title: "วาเลนไทน์", action: "ดูการ์ดวาเลนไทน์", detail: "เขียนคำที่อยากบอก แนบรูปคู่ แล้วส่งให้เขาเปิดวันวาเลนไทน์" },
+  deeptalk: { title: "ชวนคุยกัน", action: "เลือกการ์ดคำถาม", detail: "บางเรื่องเริ่มจากคำถามเล็ก ๆ ได้ เลือกการ์ดแล้วคุยกันทีละใบ" },
 };
 
 const questions = [
-  { question: "ตอนนี้เริ่มเล่นอะไรได้บ้าง?", answer: "ลองแต่งชุดการ์ด deeptalk ได้เลย เลือกหมวดความรัก เพื่อน หรือครอบครัว ใส่ชื่อและข้อความ แล้วเปิดการ์ดในตัวอย่างได้ หรือประกอบกระทง เขียนคำอธิษฐาน แล้วลอยลงแม่น้ำยามค่ำคืนได้ ส่วนของขวัญประเภทอื่นกำลังเตรียมให้ใช้งาน" },
-  { question: "ต้องโหลดแอปไหม?", answer: "เปิดผ่านเบราว์เซอร์ได้เลย ทั้งบนมือถือ แท็บเล็ต และคอมพิวเตอร์" },
-  { question: "ลองดูแบบที่คนรับจะเห็นได้ไหม?", answer: "ได้ ดูตัวอย่างสดแบบที่ผู้รับจะเห็นได้ทันทีขณะเลือกการ์ดคำถามในหน้าชวนคุยกัน ก่อนกดสร้างลิงก์ส่งต่อ" },
-  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "สร้างลิงก์และ QR Code สำหรับการ์ด deeptalk และกระทงลอยน้ำได้แล้ววันนี้ ส่วนของขวัญและกิจกรรมประเภทอื่นกำลังทยอยเปิดให้ใช้งาน" },
+  { question: "ตอนนี้เริ่มเล่นอะไรได้บ้าง?", answer: "แต่งชุดการ์ด deeptalk ได้ เลือกหมวดความรัก เพื่อน หรือครอบครัว ใส่ชื่อกับข้อความ แล้วลองเปิดการ์ดดูในตัวอย่าง หรือแต่งกระทง เขียนคำอธิษฐาน แล้วลอยลงแม่น้ำตอนกลางคืน ของขวัญแบบอื่นยังทำไม่เสร็จ" },
+  { question: "ต้องโหลดแอปไหม?", answer: "ไม่ต้องโหลด เปิดในเบราว์เซอร์ได้เลย ใช้ได้ทั้งมือถือ แท็บเล็ต และคอมพิวเตอร์" },
+  { question: "ลองดูแบบที่คนรับจะเห็นได้ไหม?", answer: "ได้ ในหน้าชวนคุยกัน ตัวอย่างจะเปลี่ยนตามการ์ดที่เลือก และแสดงแบบที่คนรับเห็น ดูให้พอใจก่อนค่อยกดสร้างลิงก์" },
+  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "ได้แล้วสำหรับการ์ด deeptalk และกระทง ได้ทั้งลิงก์และ QR Code ส่วนอย่างอื่นกำลังทำอยู่ จะทยอยเปิดทีหลัง" },
 ];
 
 function orderIndex(type: string) {
@@ -38,10 +36,10 @@ export default async function HomePage() {
   const counts = await getGiftCounts();
   const features = [...FEATURES].sort((a, b) => orderIndex(a.type) - orderIndex(b.type));
 
-  // First entry is the clipped feature, second the ticket stub; the rest are collaged on the right page.
+  // First entry is the clipped feature, xmas the ticket stub; the rest are collaged as pages.
   function keepsake(feature: (typeof FEATURES)[number], i: number) {
     const type = feature.type;
-    const role: Role = i === 0 ? "feature" : i === 1 ? "ticket" : "page";
+    const role: Role = i === 0 ? "feature" : type === "xmas" || type === "valentine" ? "ticket" : "page";
     const copy = labels[type] ?? { title: feature.name, action: "ดูรายละเอียด", detail: feature.description };
     const count = counts[type] ?? 0;
     const live = liveTypes.has(type);
@@ -54,7 +52,7 @@ export default async function HomePage() {
         {count > 0 ? (
           <span className="gift-status">ส่งต่อแล้ว <strong className="font-semibold tabular-nums">{count.toLocaleString("th-TH")}</strong> ชิ้น</span>
         ) : null}
-        <span className={`gift-status ${live ? "gift-status--ready" : ""}`}>{live ? (type === "krathong" ? "แต่งกระทงแล้วลอยได้เลย" : "ลองแต่งและเปิดการ์ดได้แล้ว") : "กำลังเตรียมให้ใช้งาน"}</span>
+        <span className={`gift-status ${live ? "gift-status--ready" : ""}`}>{live ? (type === "krathong" ? "แต่งกระทงแล้วลอยได้เลย" : "ลองแต่งและเปิดการ์ดได้แล้ว") : "กำลังทำอยู่"}</span>
         <span className={`sticker sticker--sm ${live ? "sticker--sun sticker--md" : swipes[i % swipes.length]}`}>{live ? "ลองแต่งเลย →" : `${copy.action} →`}</span>
       </div>
     </>;
@@ -70,11 +68,8 @@ export default async function HomePage() {
           {body}
           <div className="keepsake-art"><GiftVisual type={type} /></div>
         </div>
-        <span className="margin-note" aria-hidden="true">เล่นได้แล้ววันนี้
-          <svg viewBox="0 0 60 50" className="doodle"><path d="M52 44C30 46 12 34 8 8m0 0-2 14m2-14 13 6" /></svg>
-        </span>
       </> : <>
-        {role === "ticket" ? null : <Tape color={type === "krathong" ? "yellow" : type === "tarot" ? "blue" : "pink"} className={type === "bouquet" ? "tape-tr" : "tape-tc"} />}
+        {role === "ticket" ? null : <Tape color={type === "krathong" ? "yellow" : "blue"} className="tape-tc" />}
         <div className="keepsake-art"><GiftVisual type={type} /></div>
         <div className="keepsake-label strip"><div className="strip-paper">{body}</div></div>
       </>}
@@ -91,29 +86,34 @@ export default async function HomePage() {
               <Tape color="blue" className="tape-tl" />
               <div className="strip-paper">
                 <h1 id="home-title">ส่ง<mark>ความรู้สึกดี ๆ</mark><br />ที่คุณทำเองกับมือ</h1>
-                <p>ของขวัญออนไลน์ชิ้นเล็ก ๆ สำหรับ<span className="wavy">คนที่มีความหมายกับคุณ</span></p>
+                <p>ของขวัญออนไลน์ชิ้นเล็ก ๆ สำหรับ<span className="wavy">คนสำคัญของคุณ</span></p>
               </div>
             </div>
             <svg className="hero-burst doodle" viewBox="0 0 60 60" aria-hidden="true" stroke="#f6d33c" strokeWidth="5"><path d="M10 40l12-10M24 18l6-14M42 26l14-8" /></svg>
           </section>
-          {features.slice(0, 2).map((f, i) => keepsake(f, i))}
+          <span className="margin-note margin-note--live" aria-hidden="true">เล่นได้แล้ววันนี้
+            <svg viewBox="0 0 60 50" className="doodle"><path d="M52 44C30 46 12 34 8 8m0 0-2 14m2-14 13 6" /></svg>
+          </span>
+          {keepsake(features[1], 1)}
           <Image src="/scrapbook/dried-flowers-a.png" alt="" width={1024} height={1536} sizes="120px" className="press press--left" aria-hidden="true" />
+          <section className="home-help" aria-labelledby="faq-title">
+            <h2 id="faq-title" className="section-title">คำถามที่น่าจะมีคนถาม</h2>
+            <div className="faq-list">{questions.map(item => <details key={item.question}>
+              <summary>{item.question}<svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
+              <p>{item.answer}</p>
+            </details>)}</div>
+          </section>
         </div>
         <section aria-label="เลือกของขวัญและกิจกรรม" className="page-right">
+          {keepsake(features[0], 0)}
+          <span className="margin-note margin-note--soon" aria-hidden="true">เร็ว ๆ นี้</span>
           {features.slice(2).map((f, i) => keepsake(f, i + 2))}
+          <aside className="home-invitation"><Tape color="blue" className="tape-tc" /><h2>เริ่มจากชวนคุยก่อนก็ได้</h2><p>ไม่ต้องรอวันพิเศษ แค่มีเวลานั่งฟังกัน<br className="hidden sm:block" />ก็นับเป็นของขวัญแล้ว</p>
+            <Link href="/create/deeptalk" className="sticker sticker--secondary sticker--md">ลองแต่งการ์ดคำถาม</Link>
+          </aside>
         </section>
-        <section className="home-help" aria-labelledby="faq-title">
-          <h2 id="faq-title" className="section-title">เรื่องที่คุณอาจอยากรู้</h2>
-          <div className="faq-list">{questions.map(item => <details key={item.question}>
-            <summary>{item.question}<svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
-            <p>{item.answer}</p>
-          </details>)}</div>
-        </section>
-        <aside className="home-invitation"><Tape color="blue" className="tape-tc" /><h2>เริ่มจากบทสนทนาดี ๆ</h2><p>ไม่ต้องรอวันพิเศษ บางทีแค่มีเวลาฟังกัน<br className="hidden sm:block" />ก็เป็นของขวัญที่ดีแล้ว</p>
-          <Link href="/create/deeptalk" className="sticker sticker--secondary sticker--md">ลองแต่งการ์ดคำถาม</Link>
-        </aside>
       </div>
-      <footer className="site-footer"><Link href="/" className="footer-wordmark">paradisefest</Link><span>ทำด้วยใจ ส่งให้คนสำคัญ</span></footer>
+      <footer className="site-footer"><Link href="/" className="footer-wordmark">paradisefest</Link><span>ทำเอง ส่งให้คนที่รัก</span></footer>
     </main>
   </>;
 }

@@ -51,6 +51,7 @@ async function GiftRevealContent({
   }
 
   const isKrathong = gift.type === "krathong";
+  const yipeng = gift.type === "krathong" ? gift.payload.yipeng : undefined;
   const river = isKrathong ? await getRecentKrathongs() : [];
 
   return (
@@ -59,8 +60,8 @@ async function GiftRevealContent({
         <div className="strip">
           <Tape color="pink" className="tape-tl" />
           <header className="gift-message-header strip-paper">
-            <h1>{isKrathong ? "กระทงลอยมาหาคุณ" : "มีเรื่องอยากคุยด้วย"}</h1>
-            <p>{isKrathong ? "ลอยตามสายน้ำมาพร้อมคำอธิษฐานจากใครคนหนึ่ง" : "ค่อย ๆ เปิด ค่อย ๆ เล่า ให้การ์ดใบเล็กพาเราใกล้กัน"}</p>
+            <h1>{yipeng ? (yipeng.lamp === "khomloi" ? "โคมลอยมาหาคุณ" : "ผางประทีปส่องสว่างให้คุณ") : isKrathong ? "กระทงลอยมาหาคุณ" : "มีเรื่องอยากคุยด้วย"}</h1>
+            <p>{yipeng ? "ยี่เป็งเชียงใหม่ มีคำอธิษฐานของใครคนหนึ่งมาด้วย" : isKrathong ? "ลอยมาตามน้ำ พร้อมคำอธิษฐานของใครคนหนึ่ง" : "เปิดทีละใบ แล้วคุยกันไปเรื่อย ๆ"}</p>
           </header>
         </div>
         <div className="reveal-share">
@@ -112,7 +113,7 @@ export default function GiftRevealPage({
 
         <footer className="reveal-footer">
           <Link href="/create/deeptalk" className="link-ink">
-            อยากสร้างชุดคำถามส่งให้คนสำคัญบ้างไหม?
+            อยากทำชุดคำถามส่งให้ใครบ้างไหม?
           </Link>
           <br />
           <Link href="/create/krathong" className="link-ink">

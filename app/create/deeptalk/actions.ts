@@ -102,7 +102,7 @@ export async function createDeeptalkGift(
     if (error || typeof data !== "string" || !data) {
       return {
         status: "error",
-        error: "ไม่สามารถสร้างลิงก์ของขวัญได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง",
+        error: "สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง",
       };
     }
 
@@ -117,7 +117,7 @@ export async function createDeeptalkGift(
   } catch {
     return {
       status: "error",
-      error: "เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง",
+      error: "เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง",
     };
   }
 }

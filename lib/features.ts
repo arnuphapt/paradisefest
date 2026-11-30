@@ -1,10 +1,4 @@
-export type FeatureType =
-  | "bouquet"
-  | "krathong"
-  | "tarot"
-  | "xmas"
-  | "booth"
-  | "deeptalk";
+export type FeatureType = "deeptalk" | "krathong" | "xmas" | "valentine";
 
 export interface Feature {
   type: FeatureType;
@@ -14,34 +8,24 @@ export interface Feature {
 
 export const FEATURES: readonly Feature[] = [
   {
-    type: "bouquet",
-    name: "ดอกไม้",
-    description: "จัดช่อดอกไม้ 3D เลือกกระดาษห่อ ริบบิ้น และการ์ดข้อความ",
+    type: "deeptalk",
+    name: "deeptalk card",
+    description: "เลือกชุดการ์ดคำถาม แล้วส่งลิงก์ให้เขาเปิดอ่านทีละใบ",
   },
   {
     type: "krathong",
     name: "ลอยกระทง",
-    description: "ประกอบกระทงพร้อมคำอธิษฐาน แล้วลอยลงแม่น้ำออนไลน์ร่วมกัน",
-  },
-  {
-    type: "tarot",
-    name: "ดูดวง",
-    description: "สับและจั่วไพ่ทาโรต์ อ่านคำทำนายแล้วแชร์ผลให้เพื่อน",
+    description: "แต่งกระทง เขียนคำอธิษฐาน แล้วลอยลงแม่น้ำออนไลน์ไปกับกระทงของคนอื่น",
   },
   {
     type: "xmas",
     name: "ของขวัญคริสต์มาส",
-    description: "ห่อกล่องของขวัญ 3D แนบรูป ข้อความ และเพลงโปรดให้คนรับเปิดแกะ",
+    description: "ห่อกล่องของขวัญ 3D ใส่รูป ข้อความ และเพลงโปรดไว้ข้างใน ให้เขาแกะดู",
   },
   {
-    type: "booth",
-    name: "photo booth",
-    description: "ถ่ายภาพ 4 ช็อตต่อเนื่อง ตกแต่งกรอบเป็นโฟโต้สตริปพร้อมแชร์",
-  },
-  {
-    type: "deeptalk",
-    name: "deeptalk card",
-    description: "เลือกชุดการ์ดคำถามเปิดใจ ส่งลิงก์ชวนคนสำคัญมาเปิดทีละใบ",
+    type: "valentine",
+    name: "วาเลนไทน์",
+    description: "การ์ดบอกรักพร้อมข้อความและรูปคู่ ให้เขาเปิดอ่านวันวาเลนไทน์",
   },
 ] as const;
 

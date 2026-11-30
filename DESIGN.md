@@ -116,7 +116,7 @@ components:
 
 **Creative North Star: "The Open Journal"**
 
-The site is an open white ruled-notebook spread, two pages with a centre gutter. Every gift is a keepsake collaged onto it: a polaroid with photo corners, a pressed bouquet, a fan of tarot cards, a boxed present, a photo strip, stacked index cards on a torn red scrap. Pieces overlap, tilt and break out of any grid. Washi tape holds them down, rubber stamps say what state they are in, and a few ink doodles and highlighter swipes sit in the margins.
+The site is an open white ruled-notebook spread, two pages with a centre gutter. Every gift is a keepsake collaged onto it: a polaroid with photo corners, a boxed present, a heart-sealed envelope, stacked index cards on a torn red scrap. Pieces overlap, tilt and break out of any grid. Washi tape holds them down, rubber stamps say what state they are in, and a few ink doodles and highlighter swipes sit in the margins.
 
 The ground is white. Colour arrives only as torn construction paper, real cut-out objects and tape; it never floods the page. All reading happens on white paper, either the notebook page itself or a torn paper label. Motion is small and physical: pieces are pasted down once, then lift when touched.
 
@@ -137,7 +137,7 @@ Construction-paper brights on a white page; paper white and ink carry all the re
 - **Tomato Ink** (`#b3301a`): the only tomato used as text and stamp colour (both stamps, "from" line, ready status, wavy link underline), 6.3:1 on paper.
 
 ### Secondary
-- **Cobalt** (`#2747c9`): secondary sticker, the tarot scrap, the deeptalk card back. Paper on cobalt is 7.1:1.
+- **Cobalt** (`#2747c9`): secondary sticker, the deeptalk card back. Paper on cobalt is 7.1:1.
 - **Pea** (`#a9c23f`): the Christmas ticket scrap, first index tab, green sticker. **Pea Tint** (`#e6efbd`) is the ticked-question highlighter swipe.
 
 ### Tertiary
@@ -179,7 +179,7 @@ Construction-paper brights on a white page; paper white and ink carry all the re
 
 ## Layout
 
-An open spread, not a grid of equals. Wide screens (1000px and up): container `min(1400px, 100%)`, two equal pages separated by a `clamp(48px, 6vw, 96px)` gutter, with a fixed gutter shadow behind them (`body:has([data-spread])::before`). Home: the left page holds the hero strip, the deeptalk keepsake (index-card deck on a torn red scrap, paperclip, stamp, margin note) and the Christmas ticket; the right page is a 6-column collage where the krathong polaroid, bouquet, tarot fan and photo strip overlap through grid spans and negative margins. FAQ and invitation form a second spread row. `/create/deeptalk` puts the heading, steps and a taped preview on the left page and the torn ruled settings sheet with index tabs on the right.
+An open spread, not a grid of equals. Wide screens (1000px and up): container `min(1400px, 100%)`, two equal pages separated by a `clamp(48px, 6vw, 96px)` gutter, with a fixed gutter shadow behind them (`body:has([data-spread])::before`). Home: the left page holds the hero strip, the deeptalk keepsake (index-card deck on a torn red scrap, paperclip, stamp, margin note) and the krathong polaroid; the right page is a 6-column collage where the valentine envelope and the Christmas ticket overlap through grid spans and negative margins. FAQ and invitation form a second spread row. `/create/deeptalk` puts the heading, steps and a taped preview on the left page and the torn ruled settings sheet with index tabs on the right.
 
 The catalogue is order-driven: entry 1 is the feature, entry 2 the ticket, entries 3 to 6 take fixed collage slots, and any entry from the 7th on flows in as a pink-scrap card with a doodle star and alternating tilt, with no CSS change.
 
@@ -223,7 +223,7 @@ A native `<dialog>` as a taped ruled sheet, one pink and one blue CSS tape at th
 A sticky note (`sun-tint` default; pale pea, amber and tomato for ok, warn and error via `data-tone`), a translucent tape strip and alternating tilt.
 
 ### Keepsake (signature)
-`app/page.tsx` and `.keepsake`. A `<Link>` holds the focus ring and the whole collage. Feature (deeptalk): red torn scrap, two tilted ruled index cards, paperclip, ready stamp, yellow "ลองแต่งเลย" sticker. Ticket (Christmas): green scrap with the gift box popping out and a white note. Page items: art (polaroid, bouquet, tarot, photo strip) overlapping a torn white label with a "coming soon" stamp, status line, live count and a coloured action swipe. One staggered pasting entrance plays on load.
+`app/page.tsx` and `.keepsake`. A `<Link>` holds the focus ring and the whole collage. Feature (deeptalk): red torn scrap, two tilted ruled index cards, paperclip, ready stamp, yellow "ลองแต่งเลย" sticker. Ticket (Christmas): green scrap with the gift box popping out and a white note. Page items: art (polaroid, heart envelope doodle) overlapping a torn white label with a "coming soon" stamp, status line, live count and a coloured action swipe. One staggered pasting entrance plays on load.
 
 ### Tape
 `components/tape.tsx`: raster washi tape through `next/image`, `opacity: .86` and `mix-blend-mode: multiply` so pink and yellow stay translucent. Positioned with `.tape-tl`, `.tape-tr`, `.tape-tc`.
@@ -239,7 +239,7 @@ Selection is cobalt with paper text; caret is Tomato Ink; scrollbar is a warm gr
 
 ## Assets
 
-Codex-generated rasters in `public/scrapbook/`, shipped via `next/image` with `alt=""` (decorative): krathong-photo (polaroid), krathong, bouquet, tarot, gift-box, photo-strip, dried-flowers-a and b, daisy, paperclip, scrap-red, scrap-blue, scrap-green, scrap-pink, tape-blue, tape-yellow, tape-pink. Unused: krathong.png, paper-torn-white.png. Every file is 1 to 3 MB at source; `next/image` serves resized WebP.
+Codex-generated rasters in `public/scrapbook/`, shipped via `next/image` with `alt=""` (decorative): krathong-photo (polaroid), krathong, gift-box, dried-flowers-a and b, daisy, paperclip, scrap-red, scrap-blue, scrap-green, scrap-pink, tape-blue, tape-yellow, tape-pink. Unused: krathong.png, paper-torn-white.png. Every file is 1 to 3 MB at source; `next/image` serves resized WebP.
 
 ## Do's and Don'ts
 

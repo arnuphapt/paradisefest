@@ -1,6 +1,6 @@
-// Shared night-river environment: sky, moon, riverside backdrop, sky lanterns, fireflies, Gerstner
-// water with planar reflection, fog, moon/hemisphere lights and the room IBL. Used by the decorate
-// step (editor-scene) and the river step (river-scene) so both show the same place.
+// Shared night-river environment: sky, moon, riverside backdrop, fireworks, fireflies, Gerstner
+// water with planar reflection, fog, moon/hemisphere lights and the room IBL. Used by krathong-scene
+// for every step (decorate, light, river).
 // Adapted from loykrathong-live/src/main.js.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -9,12 +9,21 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { DEFAULT_LOCATION, YIPENG_LOCATION, locationBackdropUrl, type KrathongLocation } from "@/lib/krathong";
+import { createFireBoat } from "./fire-boat";
+import { createFireworks } from "./fireworks";
+import { createCourtyard, WALL_BACK_Z, WALL_TOP } from "./yipeng";
 import { createWater, setWaveAmp, waveHeight, waveNormal } from "./water";
 
 const FOG_COLOR = new THREE.Color(0.045, 0.06, 0.15);
 const FOG_NEAR = 60;
 const FOG_FAR = 240;
 const MOON_DIR = new THREE.Vector3(0.3, 0.34, -0.9).normalize();
+
+const BACKDROP_Z = -120;
+const BACKDROP_BOTTOM = -1.25; // just under the water line so the opaque waterfront edge meets the water
+const BACKDROP_ASPECT = 4; // the webp files are 2048x512
+const CHIANGMAI_BACKDROP_H = 0.6; // chedi image height as a share of the view height at its distance
 
 function createSky() {
   const mat = new THREE.ShaderMaterial({
@@ -98,15 +107,14 @@ function createMoon() {
   return { mesh, dispose: () => (geo.dispose(), mat.dispose()) };
 }
 
-/** Rising sky lanterns (khom loi) and blinking fireflies: all motion lives in the vertex shader. */
-function createGlowPoints(kind: "lantern" | "firefly", count: number, speed: number) {
+/** Blinking fireflies: all motion lives in the vertex shader. */
+function createFireflies(count: number) {
   const pos = new Float32Array(count * 3);
   const seed = new Float32Array(count);
   for (let i = 0; i < count; i++) {
-    const lantern = kind === "lantern";
-    pos[i * 3] = lantern ? (Math.random() * 2 - 1) * 70 : (Math.random() * 2 - 1) * 5;
-    pos[i * 3 + 1] = lantern ? 4 + Math.random() * 6 : 0.4 + Math.random() * 2;
-    pos[i * 3 + 2] = lantern ? -55 - Math.random() * 40 : -9 + Math.random() * 11;
+    pos[i * 3] = (Math.random() * 2 - 1) * 5;
+    pos[i * 3 + 1] = 0.4 + Math.random() * 2;
+    pos[i * 3 + 2] = -9 + Math.random() * 11;
     seed[i] = Math.random() * 100;
   }
   const geo = new THREE.BufferGeometry();
@@ -118,18 +126,11 @@ function createGlowPoints(kind: "lantern" | "firefly", count: number, speed: num
       attribute float seed; uniform float uTime; uniform float uScale; varying float vA; varying float vBlink;
       void main() {
         vec3 p = position;
-        float size;
-        ${
-          kind === "lantern"
-            ? `float life = fract(seed * 0.173 + uTime * ${speed.toFixed(4)});
-               p.y += life * 46.0; p.x += sin(uTime * 0.2 + seed) * 1.5 + life * 4.0;
-               vA = smoothstep(0.0, 0.08, life) * (1.0 - smoothstep(0.72, 1.0, life)); vBlink = 1.0; size = 2.4;`
-            : `float t = uTime * 0.35 + seed;
-               p += vec3(sin(t * 1.3) * 0.6, sin(t * 2.1) * 0.25, cos(t * 0.9) * 0.6);
-               vA = 1.0; vBlink = pow(max(sin(uTime * (0.8 + fract(seed) * 1.2) + seed * 3.0), 0.0), 3.0); size = 0.13;`
-        }
+        float t = uTime * 0.35 + seed;
+        p += vec3(sin(t * 1.3) * 0.6, sin(t * 2.1) * 0.25, cos(t * 0.9) * 0.6);
+        vA = 1.0; vBlink = pow(max(sin(uTime * (0.8 + fract(seed) * 1.2) + seed * 3.0), 0.0), 3.0);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = size * uScale / -mv.z;
+        gl_PointSize = 0.13 * uScale / -mv.z;
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -138,14 +139,8 @@ function createGlowPoints(kind: "lantern" | "firefly", count: number, speed: num
       void main() {
         vec2 c = gl_PointCoord - 0.5;
         float d = length(c) * 2.0;
-        ${
-          kind === "lantern"
-            ? `float core = smoothstep(0.34, 0.2, max(abs(c.x) * 1.5, abs(c.y) * 1.1) * 2.0);
-               float glow = exp(-d * d * 3.5) * step(d, 1.0);
-               gl_FragColor = vec4(vec3(1.0, 0.62, 0.24) * (glow * 0.9 + core * 2.2) * vA, 1.0);`
-            : `float glow = exp(-d * d * 4.0) * step(d, 1.0);
-               gl_FragColor = vec4(vec3(1.0, 0.85, 0.35) * glow * (0.15 + vBlink * 2.2) * vA, 1.0);`
-        }
+        float glow = exp(-d * d * 4.0) * step(d, 1.0);
+        gl_FragColor = vec4(vec3(1.0, 0.85, 0.35) * glow * (0.15 + vBlink * 2.2) * vA, 1.0);
       }
     `,
     transparent: true,
@@ -203,7 +198,7 @@ function createLeaves() {
   };
 }
 
-export function createRiverEnv(renderer: THREE.WebGLRenderer, scene: THREE.Scene, opts: { mobile: boolean; reducedMotion: boolean }) {
+export function createRiverEnv(renderer: THREE.WebGLRenderer, scene: THREE.Scene, opts: { mobile: boolean; reducedMotion: boolean; location?: KrathongLocation }) {
   setWaveAmp(opts.reducedMotion ? 0.45 : 1);
   const timeScale = opts.reducedMotion ? 0.4 : 1;
   scene.fog = new THREE.Fog(FOG_COLOR, FOG_NEAR, FOG_FAR);
@@ -212,25 +207,44 @@ export function createRiverEnv(renderer: THREE.WebGLRenderer, scene: THREE.Scene
   const moon = createMoon();
   scene.add(sky.mesh, moon.mesh);
 
-  const backdropTex = new THREE.TextureLoader().load("/krathong/riverside.webp");
-  backdropTex.colorSpace = THREE.SRGBColorSpace;
-  backdropTex.anisotropy = 4;
-  const backdropGeo = new THREE.PlaneGeometry(240, 60); // wide enough for the full-bleed scene (aspect up to ~2.2)
-  const backdropMat = new THREE.MeshBasicMaterial({ map: backdropTex, transparent: true, depthWrite: false, fog: false, color: 0xaebbe0 });
+  // unit-height plane at the image's 4:1; update() scales it uniformly (never stretched) to fit the camera
+  const texLoader = new THREE.TextureLoader();
+  let backdropTex: THREE.Texture | null = null;
+  const backdropGeo = new THREE.PlaneGeometry(BACKDROP_ASPECT, 1);
+  const backdropMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, color: 0xaebbe0 });
   const backdrop = new THREE.Mesh(backdropGeo, backdropMat);
-  backdrop.position.set(0, 28.75, -120);
   backdrop.renderOrder = -4;
   scene.add(backdrop);
+  let chiangMai = false;
+  let khonKaen = false;
+  function setLocation(id: KrathongLocation) {
+    chiangMai = id === YIPENG_LOCATION;
+    khonKaen = id === "khonkaen";
+    water.mesh.visible = !chiangMai;
+    courtyard.mesh.visible = chiangMai;
+    leaves.group.visible = !chiangMai;
+    const tex = texLoader.load(locationBackdropUrl(id));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    backdropMat.map = tex;
+    backdropTex?.dispose();
+    backdropTex = tex;
+  }
 
-  const lanterns = createGlowPoints("lantern", opts.mobile ? 14 : 28, 0.012);
-  const fireflies = createGlowPoints("firefly", opts.mobile ? 10 : 18, 0);
-  scene.add(lanterns.points, fireflies.points);
+  const fireflies = createFireflies(opts.mobile ? 10 : 18);
+  scene.add(fireflies.points);
+  const fireworks = createFireworks(scene, { mobile: opts.mobile });
+  const fireBoat = createFireBoat(scene, { mobile: opts.mobile, reducedMotion: opts.reducedMotion });
 
   const water = createWater({ moonDir: MOON_DIR, fogColor: FOG_COLOR, fogNear: FOG_NEAR, fogFar: FOG_FAR, textureSize: opts.mobile ? 512 : 1024 });
   scene.add(water.mesh);
+  // Chiang Mai (Yi Peng) has no river: a paved temple courtyard takes the water's place
+  const courtyard = createCourtyard();
+  scene.add(courtyard.mesh);
 
   const leaves = createLeaves();
   scene.add(leaves.group);
+  setLocation(opts.location ?? DEFAULT_LOCATION);
 
   scene.add(new THREE.HemisphereLight(0x2d4075, 0x2a1a10, 1.5));
   const moonLight = new THREE.DirectionalLight(0x93b2ff, 1.9);
@@ -247,30 +261,44 @@ export function createRiverEnv(renderer: THREE.WebGLRenderer, scene: THREE.Scene
 
   return {
     timeScale,
+    /** Swap the skyline backdrop (disposes the previous texture). */
+    setLocation,
     /** Per frame: advance sky/glow/water to wave time t. */
     update(t: number, camera: THREE.PerspectiveCamera) {
+      const z = chiangMai ? WALL_BACK_Z : BACKDROP_Z;
+      const visH = 2 * (camera.position.z - z) * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      // Chiang Mai: the chedi stands right behind the base wall, its height a fixed share of the view (the image's
+      // bottom edge sits on the wall's coping). Elsewhere: wide enough to cover the view at the backdrop's distance
+      // (+15%) and at least 1.6x the visible height, so tall phone screens crop at the sides instead of shrinking it.
+      const h = chiangMai ? visH * CHIANGMAI_BACKDROP_H : Math.max(visH * camera.aspect * 1.15, visH * 1.6) / BACKDROP_ASPECT;
+      backdrop.scale.set(h, h, 1);
+      backdrop.position.set(0, (chiangMai ? WALL_TOP : BACKDROP_BOTTOM) + h / 2, z);
       sky.mat.uniforms.uTime.value = t;
-      lanterns.mat.uniforms.uTime.value = t;
       fireflies.mat.uniforms.uTime.value = t;
+      fireworks.update(t, camera, !opts.reducedMotion);
+      fireBoat.update(t, camera, khonKaen, () => fireworks.burst(camera, t));
       water.update(t, camera);
       leaves.update(t);
     },
     /** On resize: point-sprite size follows the camera fov and the drawing-buffer height. */
     setPointScale(camera: THREE.PerspectiveCamera, bufferHeight: number) {
       const uScale = bufferHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-      lanterns.mat.uniforms.uScale.value = uScale;
       fireflies.mat.uniforms.uScale.value = uScale;
+      fireworks.setPointScale(uScale);
+      fireBoat.setPointScale(uScale);
     },
     dispose() {
       water.dispose();
+      courtyard.dispose();
       leaves.dispose();
       sky.dispose();
       moon.dispose();
-      lanterns.dispose();
       fireflies.dispose();
+      fireworks.dispose();
+      fireBoat.dispose();
       backdropGeo.dispose();
       backdropMat.dispose();
-      backdropTex.dispose();
+      backdropTex?.dispose();
       envRT.dispose();
     },
   };

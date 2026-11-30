@@ -16,7 +16,7 @@ paradisefest lets a person make an interactive gift or activity themselves and s
 
 ## Positioning
 
-Every gift is an activity the giver assembles and the receiver plays through (floating a krathong, arranging a bouquet, drawing tarot, opening a box, a photo strip, deeptalk question cards), not a static e-card.
+Every gift is an activity the giver assembles and the receiver plays through (floating a krathong, opening a box, writing a valentine card, deeptalk question cards), not a static e-card.
 
 ## Operating Context
 
@@ -25,7 +25,7 @@ Two sides: the creator flow (`/create/<type>`, live preview beside settings) and
 ## Capabilities and Constraints
 
 - Live today: deeptalk card creation, preview, share link + QR, reveal. Counts of sent gifts per type come from Supabase.
-- Planned, not live: krathong, bouquet, xmas, tarot, booth. UI must never imply they work yet.
+- Live: deeptalk, krathong. Planned, not live: xmas, valentine. UI must never imply they work yet.
 - Dice confirmed (2026-11-30): more interactive activities of this kind will keep being added; the catalogue must take new tiles without redesign.
 - Stack: Next.js 16, React 19, Tailwind 4, Supabase. No personal accounts or saved links.
 

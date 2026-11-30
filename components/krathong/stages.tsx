@@ -3,7 +3,7 @@
 // React shells around the three.js scenes. three.js is only imported here through import() inside
 // effects, so it loads on the krathong routes and never in other pages' bundles.
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { decorativeKrathongs, type KrathongBase, type KrathongItem, type RiverEntry } from "@/lib/krathong";
+import { DEFAULT_LOCATION, decorativeKrathongs, type KrathongBase, type KrathongItem, type KrathongLocation, type YipengConfig, type RiverEntry } from "@/lib/krathong";
 import type { KrathongScene, RiverItem, RiverView, SceneMode } from "./krathong-scene";
 
 type Status = "loading" | "ready" | "fail";
@@ -21,17 +21,17 @@ export function composeRiver(others: RiverEntry[], own?: RiverEntry): RiverItem[
 }
 
 const NO_WEBGL =
-  "เบราว์เซอร์หรืออุปกรณ์นี้เปิดฉาก 3 มิติไม่ได้ ยังใช้แผ่นกระดาษด้านข้างทำงานต่อได้ตามปกติ และลิงก์ที่ส่งจะแสดงกระทงของคุณบนอุปกรณ์ที่รองรับ";
+  "เครื่องหรือเบราว์เซอร์นี้เปิดฉาก 3 มิติไม่ได้ แต่ยังทำต่อจากแผ่นกระดาษด้านข้างได้ และลิงก์ที่ส่งไปจะแสดงกระทงของคุณบนเครื่องที่เปิดได้";
 
-function StageMessage({ status }: { status: Status }) {
+function StageMessage({ status, yipeng }: { status: Status; yipeng: boolean }) {
   if (status === "ready") return null;
   return status === "fail" ? (
     <p className="kr-stage-msg kr-stage-msg--fail" role="alert">
-      {NO_WEBGL}
+      {yipeng ? NO_WEBGL.replace("กระทง", "โคม") : NO_WEBGL}
     </p>
   ) : (
     <p className="kr-stage-msg" role="status">
-      กำลังเตรียมฉากกระทง...
+      {yipeng ? "กำลังเตรียมลานวัด..." : "กำลังเตรียมฉากกระทง..."}
     </p>
   );
 }
@@ -40,6 +40,9 @@ export interface KrathongStageProps {
   /** "edit": close editor view. "light": same view, fire items are lit with the lighter. "river": wide view, all lit. */
   mode: SceneMode;
   base: KrathongBase;
+  location: KrathongLocation;
+  /** Chiang Mai only: the Yi Peng lamp/lantern shown instead of the krathong. */
+  yipeng?: YipengConfig;
   items: readonly KrathongItem[];
   selected: number;
   /** Indices of lit fire items (light mode). Optional: omitted = none. */
@@ -83,6 +86,7 @@ export function KrathongStage(props: KrathongStageProps) {
         const p = latest.current;
         scene = m.createKrathongScene(canvas, overlay, {
           mode: p.mode,
+          location: p.location,
           handlers: {
             onSelect: (i) => latest.current.onSelect(i),
             onMoveEnd: (i, x, z) => latest.current.onMoveEnd(i, x, z),
@@ -91,6 +95,7 @@ export function KrathongStage(props: KrathongStageProps) {
           },
         });
         sceneRef.current = scene;
+        scene.setYipeng(p.yipeng ?? null);
         scene.setOwn(p.base, p.items, p.selected);
         scene.setLit(p.lit ?? NO_LIT);
         scene.setOthers(p.others);
@@ -108,6 +113,14 @@ export function KrathongStage(props: KrathongStageProps) {
   useEffect(() => {
     sceneRef.current?.setOwn(props.base, props.items, props.selected);
   }, [props.base, props.items, props.selected, status]);
+
+  useEffect(() => {
+    sceneRef.current?.setYipeng(props.yipeng ?? null);
+  }, [props.yipeng, status]);
+
+  useEffect(() => {
+    sceneRef.current?.setLocation(props.location);
+  }, [props.location, status]);
 
   useEffect(() => {
     sceneRef.current?.setLit(props.lit ?? NO_LIT);
@@ -147,10 +160,14 @@ export function KrathongStage(props: KrathongStageProps) {
         role={river ? "img" : undefined}
         aria-label={
           river
-            ? "แม่น้ำยามค่ำคืนที่มีกระทงลอยอยู่หลายใบ"
+            ? props.yipeng
+              ? "ลานวัดเชียงใหม่ยามค่ำคืนที่มีโคมและผางประทีปหลายดวง"
+              : "แม่น้ำยามค่ำคืนที่มีกระทงลอยอยู่หลายใบ"
             : props.mode === "light"
               ? "ฉาก 3 มิติสำหรับจุดเทียน เลื่อนเมาส์หรือลากนิ้วเพื่อถือไฟแช็ก กดค้างใกล้ไส้เทียนหรือปลายธูปเพื่อจุด หรือใช้ปุ่มจุดให้ทั้งหมดด้านข้าง"
-              : "ฉาก 3 มิติสำหรับแต่งกระทง ลากพื้นที่ว่างเพื่อหมุนดู ลากของตกแต่งเพื่อย้าย หรือเลือกชิ้นแล้วใช้ปุ่มลูกศรเลื่อน"
+              : props.yipeng
+                ? "ฉาก 3 มิติของลานวัดเชียงใหม่ ลากพื้นที่ว่างเพื่อหมุนดู"
+                : "ฉาก 3 มิติสำหรับแต่งกระทง ลากพื้นที่ว่างเพื่อหมุนดู ลากของตกแต่งเพื่อย้าย หรือเลือกชิ้นแล้วใช้ปุ่มลูกศรเลื่อน"
         }
         aria-describedby={descId}
         onKeyDown={river ? undefined : onKeyDown}
@@ -159,7 +176,7 @@ export function KrathongStage(props: KrathongStageProps) {
       <p id={descId} className="sr-only">
         {props.summary}
       </p>
-      <StageMessage status={status} />
+      <StageMessage status={status} yipeng={!!props.yipeng} />
     </div>
   );
 }
@@ -179,6 +196,8 @@ export function RiverStage({ items, summary }: RiverStageProps) {
     <KrathongStage
       mode="river"
       base={own?.entry.payload.base ?? "banana"}
+      location={own?.entry.payload.location ?? DEFAULT_LOCATION}
+      yipeng={own?.entry.payload.yipeng}
       items={own?.entry.payload.items ?? EMPTY_ITEMS}
       selected={-1}
       others={others}

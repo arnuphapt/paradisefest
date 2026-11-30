@@ -101,7 +101,7 @@ export default async function Image({
                 fontWeight: 700,
               }}
             >
-              {category ? `deeptalk · ${category.label}` : gift.type === "krathong" ? "ลอยกระทง" : gift.type}
+              {category ? `deeptalk · ${category.label}` : gift.type === "krathong" ? (gift.payload.yipeng ? "ยี่เป็งเชียงใหม่" : "ลอยกระทง") : gift.type}
             </div>
           </div>
 
@@ -121,7 +121,7 @@ export default async function Image({
                 color: "#1d1a17",
               }}
             >
-              {gift.title || "ของขวัญพิเศษสำหรับคุณ"}
+              {gift.title || "ของขวัญสำหรับคุณ"}
             </div>
             {gift.message && gift.type !== "krathong" ? (
               <div
@@ -167,7 +167,7 @@ export default async function Image({
                 color: "#5b5249",
               }}
             >
-              {gift.type === "krathong" ? "แตะเพื่อดูกระทงลอยน้ำ" : "แตะเพื่อเปิดการ์ดคำถาม"}
+              {gift.type === "krathong" ? (gift.payload.yipeng ? "แตะเพื่อดูโคมและผางประทีป" : "แตะเพื่อดูกระทง") : "แตะเพื่อเปิดการ์ดคำถาม"}
             </div>
           </div>
         </div>

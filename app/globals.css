@@ -191,7 +191,7 @@ button, select, summary { cursor: pointer; }
 .home-main { width: min(1400px, 100%); margin-inline: auto; padding: 0 clamp(16px, 3vw, 48px) 40px; }
 .spread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(48px, 6vw, 96px); align-items: start; }
 .page-left { position: relative; display: flex; flex-direction: column; gap: 34px; }
-.page-right { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 10px; align-items: start; padding-top: 6px; }
+.page-right { display: flex; flex-direction: column; gap: 22px; padding-top: 6px; }
 
 .hero { position: relative; padding: 4px 0 0; }
 .hero-strip { max-width: 640px; rotate: -1.2deg; margin-left: -4px; }
@@ -223,7 +223,6 @@ button, select, summary { cursor: pointer; }
 .keepsake:is(:hover, :focus-visible) .sticker { transform: rotate(0) scale(1.05); }
 .gift-art { display: block; width: 100%; }
 .gift-art img, .gift-art svg { display: block; width: 100%; height: auto; }
-.gift-art--booth { width: 62%; }
 
 /* feature keepsake: stacked index cards clipped on a torn red scrap */
 .keepsake--feature { --tilt: -1deg; padding: 46px 30px 50px 26px; margin-top: 2px; }
@@ -239,8 +238,10 @@ button, select, summary { cursor: pointer; }
 .keepsake-label--card .stamp { position: absolute; top: 16px; right: 18px; --stamp-r: 5deg; font-size: 1.05rem; }
 .keepsake-label--card .keepsake-art { position: absolute; right: 30px; top: 78px; width: 96px; rotate: 6deg; }
 .keepsake-label--card .keepsake-meta { margin-top: 16px; }
-.margin-note { position: absolute; z-index: 6; left: 30px; bottom: -34px; padding: 0 12px; display: inline-flex; align-items: flex-end; gap: 6px; font-family: var(--theme-font-display); font-size: 1.15rem; line-height: 1.6; rotate: -3deg; background: linear-gradient(transparent 58%, var(--sun-tint) 58% 95%, transparent 95%); }
+.margin-note { position: relative; z-index: 6; align-self: flex-start; margin: 0 0 -14px 30px; padding: 0 12px; display: inline-flex; align-items: flex-end; gap: 6px; font-family: var(--theme-font-display); font-size: 1.15rem; line-height: 1.6; rotate: -3deg; background: linear-gradient(transparent 58%, var(--sun-tint) 58% 95%, transparent 95%); }
 .margin-note svg { width: 34px; height: 28px; margin-bottom: 18px; stroke-width: 2.5; }
+.margin-note--live svg { scale: 1 -1; margin: 14px 0 0; }
+.margin-note--soon { margin: 6px 0 -10px 52px; }
 
 /* ticket keepsake: green scrap, gift box popping out, white note */
 .keepsake--ticket { --tilt: 1deg; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); align-items: center; gap: 6px; padding: 24px 24px 24px 12px; margin-left: 6px; }
@@ -251,12 +252,15 @@ button, select, summary { cursor: pointer; }
 
 /* right page collage */
 .page-right > .keepsake { grid-column: span 3; margin-top: 22px; }
-.page-right > .keepsake:nth-child(1) { grid-column: 1 / 5; grid-row: 1 / 3; margin-top: 0; --tilt: -2deg; }
-.page-right > .keepsake:nth-child(2) { grid-column: 4 / 7; grid-row: 1; margin-top: 40px; margin-left: 12%; --tilt: 2.5deg; z-index: 2; }
-.page-right > .keepsake:nth-child(3) { grid-column: 1 / 5; grid-row: 3; margin-top: -24px; --tilt: -1.5deg; }
-.page-right > .keepsake:nth-child(4) { grid-column: 5 / 7; grid-row: 2 / 4; margin-top: 4px; margin-left: 4%; --tilt: 3deg; z-index: 2; }
 .page-right > .keepsake:nth-child(n + 5):nth-child(odd) { --tilt: 1.6deg; }
 .page-right > .keepsake:nth-child(n + 5):nth-child(even) { --tilt: -1.8deg; }
+/* desktop: the two coming-soon tickets are the same tile, mirrored and staggered, slightly overlapping */
+@media (min-width: 1000px) {
+  .page-right > .keepsake { margin-top: 0; }
+  .page-right > .keepsake--valentine { margin-right: 7%; --tilt: -1.8deg; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); padding: 28px 16px 28px 28px; }
+  .page-right > .keepsake--valentine .keepsake-art { order: 2; rotate: 4deg; }
+  .page-right > .keepsake--xmas { margin-left: 7%; margin-top: -10px; --tilt: 1.8deg; }
+}
 
 /* krathong: polaroid with photo corners, note joined below */
 .polaroid { position: relative; padding: 14px 14px 2px; background: var(--grain-paper), var(--paper); }
@@ -268,31 +272,16 @@ button, select, summary { cursor: pointer; }
 .keepsake--krathong .strip-paper { padding: 8px 24% 28px 22px; }
 .keepsake--krathong .tape-tc { left: calc(50% - 40px); top: -18px; }
 
-/* bouquet: cut-out sits over the note */
-.keepsake--bouquet .keepsake-art { position: relative; z-index: 2; width: 66%; margin: 0 2% -64px auto; rotate: 4deg; }
-.keepsake--bouquet .strip-paper { padding-top: 72px; }
-
-/* tarot: fan of cards on a blue scrap, note tucked over the corner */
-.keepsake--tarot .keepsake-scrap { inset: 14% -6% 24% 30%; width: 76%; height: 62%; left: 30%; top: 14%; rotate: 5deg; }
-.keepsake--tarot .keepsake-art { position: relative; z-index: 1; width: 86%; margin-left: -2%; rotate: -3deg; }
-.keepsake--tarot .keepsake-label { position: relative; z-index: 2; width: 64%; margin: -70px 0 0 auto; }
-
-/* booth: photo strip */
-.keepsake--booth .keepsake-art { position: relative; z-index: 1; rotate: 3deg; }
-.keepsake--booth .gift-art { margin: 0 8% 0 auto; }
-.keepsake--booth .keepsake-label { position: relative; z-index: 2; margin-top: -30px; }
-.keepsake--booth h2 { font-size: 1.7rem; }
-
-/* any new gift type: pink scrap, doodle star, note */
-.keepsake--page:not(.keepsake--krathong, .keepsake--bouquet, .keepsake--tarot, .keepsake--booth) .keepsake-scrap { inset: 0 4% 40% 4%; width: 92%; height: 60%; }
-.keepsake--page:not(.keepsake--krathong, .keepsake--bouquet, .keepsake--tarot, .keepsake--booth) .keepsake-art { position: relative; z-index: 1; padding: 22px 18% 18px; }
-.keepsake--page:not(.keepsake--krathong, .keepsake--bouquet, .keepsake--tarot, .keepsake--booth) .keepsake-label { position: relative; z-index: 2; }
+/* any other gift type (valentine, new types): pink scrap, doodle, note */
+.keepsake--page:not(.keepsake--krathong) .keepsake-scrap { inset: 0 4% 40% 4%; width: 92%; height: 60%; }
+.keepsake--page:not(.keepsake--krathong) .keepsake-art { position: relative; z-index: 1; padding: 22px 18% 18px; }
+.keepsake--page:not(.keepsake--krathong) .keepsake-label { position: relative; z-index: 2; }
 
 .press--left { left: -40px; bottom: 168px; width: 84px; rotate: 10deg; }
 
 /* ---------- home: help ---------- */
-.home-help { grid-column: 1; margin-top: 84px; max-width: 640px; }
-.home-invitation { grid-column: 2; align-self: center; justify-self: center; margin-top: 84px; max-width: 420px; }
+.home-help { margin-top: 24px; max-width: 640px; }
+.home-invitation { align-self: center; margin-top: 24px; max-width: 420px; }
 .section-title { font-family: var(--theme-font-display); font-weight: 400; font-size: 2.1rem; line-height: 1.5; margin-bottom: 16px; padding: 0 8px; display: inline-block; background: linear-gradient(transparent 62%, var(--bubblegum) 62% 94%, transparent 94%); }
 .faq-list { position: relative; padding: 12px 28px 16px; background: var(--ruled) 0 12px, var(--grain-paper), var(--paper); border-radius: 3px 8px 4px 7px; box-shadow: var(--shadow-scrap); rotate: -0.4deg; }
 .faq-list details + details { border-top: 2px dashed #1d1a1733; }
@@ -433,8 +422,6 @@ button, select, summary { cursor: pointer; }
 .coming-soon-visual { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 400px; padding: 40px; rotate: -2deg; }
 .coming-soon-visual .keepsake-scrap { z-index: -1; inset: 0; width: 100%; height: 100%; }
 .coming-soon-visual .gift-art { width: min(100%, 300px); filter: var(--drop); }
-.coming-soon-visual .gift-art--booth { width: 36%; }
-.coming-soon-visual .gift-art--bouquet { width: 50%; }
 .coming-soon-sheet { position: relative; padding: 44px 40px 38px; border-radius: 3px 8px 4px 9px; background: var(--ruled) 0 18px, var(--grain-paper), var(--paper); box-shadow: var(--shadow-scrap); rotate: 0.8deg; }
 .coming-soon-sheet h1 { font-family: var(--theme-font-display); font-weight: 400; font-size: 2.8rem; line-height: 1.5; margin-top: 10px; }
 .coming-soon-sheet p { color: var(--muted); font-size: 1rem; line-height: 1.9; margin-top: 14px; max-width: 42ch; }
@@ -479,7 +466,17 @@ button, select, summary { cursor: pointer; }
 @media (max-width: 999px) {
   .spread { display: flex; flex-direction: column; gap: 34px; max-width: 640px; margin-inline: auto; }
   .page-left, .page-right { display: contents; }
-  .home-help, .home-invitation { grid-column: auto; margin-top: 40px; max-width: none; justify-self: auto; align-self: stretch; }
+  .home-help, .home-invitation { margin-top: 40px; max-width: none; align-self: stretch; }
+  /* stacked order: hero, deeptalk, (live note), krathong, soon note, valentine, xmas, FAQ, sticky note */
+  .hero { order: 10; }
+  .keepsake--feature { order: 20; }
+  .margin-note--live { order: 25; }
+  .keepsake--krathong { order: 30; }
+  .margin-note--soon { order: 40; }
+  .keepsake--valentine { order: 50; }
+  .keepsake--xmas { order: 60; }
+  .home-help { order: 70; }
+  .home-invitation { order: 80; }
   .keepsake { width: min(100%, 500px); }
   .keepsake--feature, .keepsake--ticket { width: 100%; }
   .page-right > .keepsake, .page-right > .keepsake:nth-child(n) { margin: 0; grid-column: auto; grid-row: auto; }
@@ -512,12 +509,11 @@ button, select, summary { cursor: pointer; }
   .keepsake-label--card .keepsake-art { position: relative; right: auto; top: auto; width: 76px; margin: 10px 0 0 auto; }
   .keepsake-label--card .keepsake-meta { margin-top: 10px; }
   .keepsake--feature .tape-tc { right: 40px; }
-  .margin-note { left: auto; right: 6px; bottom: -30px; }
+  .margin-note { margin-left: 6px; }
   .keepsake--ticket { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.7fr); padding: 20px 16px 20px 6px; }
   .keepsake--ticket h2 { font-size: 1.5rem; }
   .keepsake--ticket .keepsake-label p { font-size: 0.875rem; }
   .keepsake + .keepsake { margin-top: -6px; }
-  .keepsake--booth .keepsake-label { margin-top: -60px; }
   .keepsake .tape-tr { right: -8px; }
   .keepsake .tape-tl { left: -8px; }
   .home-help { margin-top: 36px; }
@@ -592,6 +588,20 @@ button, select, summary { cursor: pointer; }
 .kr-h { margin: 0; font-family: var(--theme-font-display); font-weight: 400; font-size: 1.45rem; line-height: 1.5; }
 .kr-lead { margin: 2px 0 0; font-size: 0.9rem; line-height: 1.7; color: var(--muted); }
 .kr-sub { font-weight: 700; font-size: 0.95rem; margin: 0 0 8px; }
+.kr-map { position: relative; width: 100%; max-width: 340px; margin: 0 auto; }
+.kr-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kr-map-land { fill: #f3f1ea; stroke: var(--muted); stroke-width: 0.5; stroke-linejoin: round; }
+.kr-map-prov { fill: var(--pea-tint); stroke: var(--ink); stroke-width: 0.8; stroke-linejoin: round; cursor: pointer; transition: fill 200ms var(--ease); }
+.kr-map-prov:hover { fill: #d3e28a; }
+.kr-map-prov--on { fill: var(--tomato-deep); }
+/* 44px focus box; only the dot (plus a 32px circular halo) takes pointer events so the close pins in central Thailand stay separately tappable */
+.kr-pin { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; pointer-events: none; }
+.kr-pin-dot { position: relative; pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow-scrap); transition: scale 200ms var(--ease); }
+.kr-pin-dot::before { content: ""; position: absolute; inset: -10px; border-radius: 50%; }
+.kr-pin[aria-pressed="true"] .kr-pin-dot { background: var(--sun); scale: 1.35; }
+.kr-pin-label { position: absolute; left: calc(50% + 12px); top: 50%; translate: 0 -50%; font-size: 0.78rem; font-weight: 700; white-space: nowrap; background: var(--sun); padding: 0 6px; border-radius: 3px; box-shadow: var(--shadow-scrap); }
+.kr-pin--left .kr-pin-label { left: auto; right: calc(50% + 12px); }
+.kr-pin:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; border-radius: 8px; }
 .kr-tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 12px 10px; }
 .kr-tile { --r: -1.5deg; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 4px; border: 0; border-radius: 4px 10px 5px 9px; background: var(--paper); box-shadow: var(--shadow-scrap); color: var(--ink); cursor: pointer; text-align: center; rotate: var(--r); transition: rotate 240ms var(--ease), translate 240ms var(--ease), box-shadow 240ms var(--ease); }
 .kr-tile:nth-child(2n) { --r: 1.2deg; }
@@ -617,7 +627,8 @@ button, select, summary { cursor: pointer; }
 .kr-range { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: 10px; font-size: 0.95rem; font-weight: 600; }
 .kr-range input { width: 100%; min-height: 32px; accent-color: var(--cobalt); }
 .kr-toolbar, .kr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.kr-actions { padding-top: 16px; border-top: 2px dashed #1d1a1730; }
+.kr-actions { padding-top: 16px; border-top: 2px dashed #1d1a1730; flex-wrap: nowrap; }
+.kr-actions > .sticker:not(:only-child) { flex: 1 1 0; min-width: 0; padding-inline: 0.8em; text-align: center; text-wrap: balance; }
 .kr-success-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .kr-count { margin: 0; font-size: 0.875rem; line-height: 1.7; color: var(--muted); }
 .kr-stamp { --stamp-r: -6deg; align-self: flex-start; }

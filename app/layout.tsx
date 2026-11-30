@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "paradisefest — สร้างของขวัญและกิจกรรมออนไลน์",
   description:
-    "สร้างช่อดอกไม้ กระทง ดูดวง ของขวัญคริสต์มาส photo booth และ deeptalk card แล้วแชร์ต่อผ่านลิงก์",
+    "กระทง การ์ดคำถาม deeptalk ของขวัญคริสต์มาส และการ์ดวาเลนไทน์ ทำเองแล้วส่งเป็นลิงก์ได้",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

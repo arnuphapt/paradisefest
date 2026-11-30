@@ -6,6 +6,7 @@ import { createKrathongGift, type CreateKrathongState } from "@/app/create/krath
 import { ShareSheet } from "@/components/share-sheet";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { KrathongLocationPicker } from "@/components/gifts/krathong-location-picker";
 import { KrathongStage, composeRiver } from "@/components/krathong/stages";
 import type { RiverView } from "@/components/krathong/krathong-scene";
 import {
@@ -17,6 +18,15 @@ import {
   MAX_SCALE,
   MIN_SCALE,
   PICKER_BASES,
+  DEFAULT_LOCATION,
+  LOCATION_INFO,
+  YIPENG_COLORS,
+  YIPENG_LABEL,
+  YIPENG_LAMPS,
+  YIPENG_LOCATION,
+  YIPENG_SPOTS,
+  YIPENG_SPOT_LABEL,
+  defaultYipeng,
   clampItem,
   defaultColor,
   describeKrathong,
@@ -26,8 +36,10 @@ import {
   type KrathongBase,
   type KrathongItem,
   type KrathongKind,
+  type KrathongLocation,
   type KrathongPayload,
   type RiverEntry,
+  type YipengConfig,
 } from "@/lib/krathong";
 
 const INITIAL_STATE: CreateKrathongState = { status: "idle" };
@@ -40,6 +52,9 @@ const VIEWS: readonly { key: RiverView; label: string }[] = [
   { key: "high", label: "มุมสูง" },
 ];
 const STEPS = ["เลือกฐาน", "แต่ง", "จุดเทียน", "ลอย"] as const;
+// Yi Peng (Chiang Mai) skips the decorate step: same step numbers 1, 3, 4 so the scene modes still line up
+const YIPENG_STEPS: Record<number, string> = { 1: "เลือกโคม", 3: "จุดไฟ", 4: "ปล่อย" };
+const ONE_LIT: readonly number[] = [0];
 const BASE_SHORT: Record<KrathongBase, string> = {
   banana: "ใบตอง",
   lotus: "ดอกบัว",
@@ -63,6 +78,9 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
   // lit fire items, tied to the items array they were lit for: any change to items (add/remove/move/undo) resets it
   const [litState, setLitState] = useState<{ items: readonly KrathongItem[]; idx: readonly number[] }>({ items: [], idx: [] });
   const [base, setBase] = useState<KrathongBase>("banana");
+  const [location, setLocation] = useState<KrathongLocation>(DEFAULT_LOCATION);
+  const [yip, setYip] = useState<YipengConfig>(defaultYipeng());
+  const [yipLit, setYipLit] = useState(false);
   const [items, setItems] = useState<KrathongItem[]>([]);
   const [selected, setSelected] = useState(-1);
   const [history, setHistory] = useState<HistorySnapshot[]>([]);
@@ -75,31 +93,45 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
   const [state, formAction, pending] = useActionState(createKrathongGift, INITIAL_STATE);
   const editSnap = useRef<HistorySnapshot | null>(null);
 
+  const yipRef = useRef<YipengConfig | null>(null);
   useEffect(() => {
+    const y = yipRef.current;
     if (state.status === "error") {
-      void toast({ tone: "error", title: "ลอยกระทงไม่สำเร็จ", message: state.error });
+      void toast({ tone: "error", title: y ? "ส่งโคมไม่สำเร็จ" : "ลอยกระทงไม่สำเร็จ", message: state.error });
     } else if (state.status === "success") {
-      void toast({ tone: "ok", title: "ลอยกระทงแล้ว", message: "ส่งลิงก์หรือ QR Code ให้คนสำคัญมาดูกระทงของคุณได้เลย" });
+      void toast({
+        tone: "ok",
+        title: y ? (y.lamp === "khomloi" ? "ปล่อยโคมแล้ว" : "วางผางประทีปแล้ว") : "ลอยกระทงแล้ว",
+        message: y ? "ส่งลิงก์หรือ QR Code ให้เขามาดูได้เลย" : "ส่งลิงก์หรือ QR Code ให้เขามาดูกระทงของคุณได้เลย",
+      });
     }
   }, [state]);
 
   const created = state.status === "success" && state.slug !== dismissedSlug ? state : null;
   const selectedItem = items[selected];
-  const fireIdx = useMemo(() => items.flatMap((it, i) => (isFireKind(it.kind) ? [i] : [])), [items]);
-  const lit = litState.items === items ? litState.idx : NO_LIT;
+  const yipeng = location === YIPENG_LOCATION;
+  useEffect(() => {
+    yipRef.current = yipeng ? yip : null;
+  });
+  const yipName = YIPENG_LABEL[yip.lamp];
+  const yipNoun = yip.lamp === "khomloi" ? "โคม" : "ผางประทีป";
+  const fireIdx = useMemo(() => (yipeng ? ONE_LIT : items.flatMap((it, i) => (isFireKind(it.kind) ? [i] : []))), [items, yipeng]);
+  const lit = yipeng ? (yipLit ? ONE_LIT : NO_LIT) : litState.items === items ? litState.idx : NO_LIT;
   const litCount = fireIdx.filter((i) => lit.includes(i)).length;
   const allLit = litCount === fireIdx.length;
   const lightOne = (i: number) =>
-    setLitState((s) => {
+    yipeng ? setYipLit(true) : setLitState((s) => {
       const cur = s.items === items ? s.idx : NO_LIT;
       return cur.includes(i) ? s : { items, idx: [...cur, i] };
     });
 
-  const payload = useMemo<KrathongPayload>(() => ({ v: 1, base, items, showWish }), [base, items, showWish]);
+  const payload = useMemo<KrathongPayload>(() => ({ v: 1, base, location, items, showWish, ...(yipeng ? { yipeng: yip } : {}) }), [base, location, items, showWish, yipeng, yip]);
   const summary = describeKrathong(payload);
 
   const others = useMemo(() => composeRiver(river), [river]);
-  const riverSummary = `แม่น้ำยามค่ำคืนมีกระทง ${others.length + 1} ใบ กระทงของคุณคือ${summary}${wish.trim() ? ` คำอธิษฐาน ${wish.trim()}` : ""}`;
+  const riverSummary = yipeng
+    ? `ลานวัดเชียงใหม่ยามค่ำคืนมีโคมและผางประทีป ${others.length + 1} ดวง ของคุณคือ${summary}${wish.trim() ? ` คำอธิษฐาน ${wish.trim()}` : ""}`
+    : `แม่น้ำยามค่ำคืนมีกระทง ${others.length + 1} ใบ กระทงของคุณคือ${summary}${wish.trim() ? ` คำอธิษฐาน ${wish.trim()}` : ""}`;
 
   const pushHistory = (snapshot: HistorySnapshot) => setHistory((h) => [...h.slice(-(MAX_HISTORY - 1)), snapshot]);
 
@@ -107,6 +139,15 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
     pushHistory({ base, items });
     setItems(next);
     setSelected(sel);
+  };
+
+  const pickYip = (next: YipengConfig) => {
+    setYip(next);
+    setYipLit(false);
+  };
+  const pickLocation = (next: KrathongLocation) => {
+    if (next !== location) setYipLit(false);
+    setLocation(next);
   };
 
   const selectBase = (nextBase: KrathongBase) => {
@@ -155,6 +196,7 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
   const finish = () => {
     setDismissedSlug(state.status === "success" ? state.slug : null);
     setItems([]);
+    setYipLit(false);
     setHistory([]);
     setSelected(-1);
     setWish("");
@@ -170,11 +212,13 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
 
   return (
     <div className={`kr-wrap${step === 4 ? " kr-wrap--river" : ""}`}>
-      <section className="kr-scene" aria-label={step === 4 ? "แม่น้ำที่กระทงลอย" : "ฉากแต่งกระทง"}>
+      <section className="kr-scene" aria-label={yipeng ? "ลานวัดยี่เป็ง" : step === 4 ? "แม่น้ำที่กระทงลอย" : "ฉากแต่งกระทง"}>
         <div className="kr-scene-frame">
           <KrathongStage
             mode={step === 4 ? "river" : step === 3 ? "light" : "edit"}
             base={base}
+            location={location}
+            yipeng={yipeng ? yip : undefined}
             items={items}
             selected={selected}
             lit={lit}
@@ -194,16 +238,22 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
         </div>
         <p className="kr-scene-hint">
           {step === 4
-            ? "แตะกระทงของคนอื่นเพื่อดูชื่อผู้ลอย"
+            ? yipeng
+              ? "ดูโคมและผางประทีปของทุกคนที่ลานวัดเชียงใหม่"
+              : "แตะกระทงของคนอื่นเพื่อดูชื่อผู้ลอย"
             : step === 3
-              ? "ถือไฟแช็กไปใกล้ไส้เทียน แล้วกดค้างเพื่อจุด"
-              : "ลากพื้นที่ว่างเพื่อหมุนกระทง ลากของตกแต่งเพื่อย้าย"}
+              ? yipeng
+                ? `ถือไฟแช็กไปใกล้ไส้${yipNoun} แล้วกดค้างเพื่อจุด`
+                : "ถือไฟแช็กไปใกล้ไส้เทียน แล้วกดค้างเพื่อจุด"
+              : yipeng
+                ? `ลากพื้นที่ว่างเพื่อหมุนดู${yipNoun}`
+                : "ลากพื้นที่ว่างเพื่อหมุนกระทง ลากของตกแต่งเพื่อย้าย"}
         </p>
 
         {step === 4 ? (
           <>
             {!created ? (
-              <Button variant="ghost" size="sm" className="kr-river-back" onClick={() => setStep(2)}>
+              <Button variant="ghost" size="sm" className="kr-river-back" onClick={() => setStep(yipeng ? 1 : 2)}>
                 ย้อนไปแต่ง
               </Button>
             ) : null}
@@ -233,7 +283,13 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
                       onChange={(e) => setWish(e.target.value)}
                       placeholder="ขอให้..."
                     />
-                    <p className="kr-wish-note">คำอธิษฐานจะลอยไปกับกระทง เลือกได้ว่าจะให้คนอื่นอ่านหรือไม่</p>
+                    <p className="kr-wish-note">
+                      {yipeng
+                        ? yip.lamp === "khomloi"
+                          ? "คำอธิษฐานจะลอยขึ้นฟ้าไปกับโคม เลือกได้ว่าจะให้คนอื่นอ่านหรือไม่"
+                          : "คำอธิษฐานจะส่องสว่างไปกับผางประทีป เลือกได้ว่าจะให้คนอื่นอ่านหรือไม่"
+                        : "คำอธิษฐานจะลอยไปกับกระทง เลือกได้ว่าจะให้คนอื่นอ่านหรือไม่"}
+                    </p>
                     <Button variant="primary" size="md" disabled={!wish.trim()} onClick={() => setWishDone(true)}>
                       ต่อไป
                     </Button>
@@ -254,31 +310,37 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
                     />
                     <label className="kr-wish-check">
                       <input type="checkbox" name="show_wish" checked={showWish} onChange={(e) => setShowWish(e.target.checked)} />
-                      <span>ให้คนอื่นอ่านคำอธิษฐานได้ (ถ้าไม่ติ๊ก คนอื่นจะเห็นแค่กระทงกับชื่อ)</span>
+                      <span>ให้คนอื่นอ่านคำอธิษฐานได้ (ถ้าไม่ติ๊ก คนอื่นจะเห็นแค่{yipeng ? yipName : "กระทง"}กับชื่อ)</span>
                     </label>
-                    {!items.length ? <p className="kr-wish-note">เพิ่มของตกแต่งอย่างน้อย 1 ชิ้นก่อนลอย</p> : null}
+                    {!items.length && !yipeng ? <p className="kr-wish-note">เพิ่มของตกแต่งอย่างน้อย 1 ชิ้นก่อนลอย</p> : null}
                     <div className="kr-wish-actions">
                       <Button variant="ghost" size="md" onClick={() => setWishDone(false)}>
                         แก้คำอธิษฐาน
                       </Button>
-                      <Button type="submit" variant="primary" size="lg" disabled={pending || !items.length}>
-                        {pending ? "กำลังลอย..." : "ลอยกระทง"}
+                      <Button type="submit" variant="primary" size="lg" disabled={pending || (!items.length && !yipeng)}>
+                        {pending ? "กำลังลอย..." : yipeng ? (yip.lamp === "khomloi" ? "ปล่อยโคม" : "วางผางประทีป") : "ลอยกระทง"}
                       </Button>
                     </div>
                   </div>
                 </form>
               ) : (
                 <div className="kr-wish-form">
-                  <span className="stamp stamp--live kr-stamp">ลอยแล้ว</span>
-                  <h2 className="kr-wish-title">กระทงของคุณลอยลงแม่น้ำแล้ว</h2>
-                  <p className="kr-wish-note">ส่งลิงก์หรือ QR Code ให้คนสำคัญ เขาจะเห็นกระทงใบนี้ลอยอยู่ พร้อมชื่อและคำอธิษฐานของคุณ</p>
+                  <span className="stamp stamp--live kr-stamp">{yipeng ? (yip.lamp === "khomloi" ? "ปล่อยแล้ว" : "วางแล้ว") : "ลอยแล้ว"}</span>
+                  <h2 className="kr-wish-title">
+                    {yipeng ? (yip.lamp === "khomloi" ? "โคมของคุณลอยขึ้นฟ้าแล้ว" : "ผางประทีปของคุณส่องสว่างที่ลานวัดแล้ว") : "กระทงของคุณลอยลงแม่น้ำแล้ว"}
+                  </h2>
+                  <p className="kr-wish-note">
+                    {yipeng
+                      ? `ส่งลิงก์หรือ QR Code ไปให้ เขาจะเห็น${yipName}ของคุณ พร้อมชื่อและคำอธิษฐาน`
+                      : "ส่งลิงก์หรือ QR Code ไปให้ เขาจะเห็นกระทงใบนี้ลอยอยู่ พร้อมชื่อและคำอธิษฐานของคุณ"}
+                  </p>
                   <div className="kr-wish-actions">
                     <ShareSheet path={`/g/${created.slug}`} title={created.title} fileName={`paradisefest-${created.slug}-qr`} />
                     <Link href={`/g/${created.slug}`} className="sticker sticker--primary sticker--sm">
                       เปิดหน้าของขวัญ
                     </Link>
                     <Button variant="ghost" size="sm" onClick={finish}>
-                      ลอยอีกใบ
+                      {yipeng ? "ทำอีกดวง" : "ลอยอีกใบ"}
                     </Button>
                   </div>
                 </div>
@@ -290,10 +352,13 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
 
       {step !== 4 ? (
       <aside className="kr-sidebar">
-        <nav className="kr-steps" aria-label="ขั้นตอนลอยกระทง">
+        <nav className="kr-steps" aria-label={yipeng ? "ขั้นตอนยี่เป็ง" : "ขั้นตอนลอยกระทง"}>
           <div className="index-tabs">
-            {STEPS.map((label, i) => {
+            {STEPS.map((stepLabel, i) => {
               const n = (i + 1) as 1 | 2 | 3 | 4;
+              if (yipeng && n === 2) return null;
+              const label = yipeng ? YIPENG_STEPS[n] : stepLabel;
+              const num = yipeng && n > 2 ? n - 1 : n;
               return (
                 <button
                   key={label}
@@ -302,7 +367,7 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
                   onClick={() => setStep(n)}
                   disabled={!!created || (n === 4 && !allLit)}
                 >
-                  {n}. {label}
+                  {num}. {label}
                 </button>
               );
             })}
@@ -313,9 +378,77 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
           {step === 1 ? (
             <div className="kr-panel">
               <div>
-                <h2 className="kr-h">เลือกตัวกระทง</h2>
-                <p className="kr-lead">ฐานที่ของแต่งทุกชิ้นจะวางอยู่ — เลือกก่อน แล้วค่อยแต่ง</p>
+                <h2 className="kr-h">เลือกสถานที่ลอย</h2>
+                <p className="kr-lead">
+                  {LOCATION_INFO[location].label} · {LOCATION_INFO[location].landmark}
+                </p>
               </div>
+              <KrathongLocationPicker value={location} onChange={pickLocation} />
+
+              {yipeng ? (
+                <>
+                  <div>
+                    <h2 className="kr-h">ยี่เป็งเชียงใหม่</h2>
+                    <p className="kr-lead">ที่นี่ไม่ลอยกระทง เลือกวางผางประทีปที่ลานวัด หรือปล่อยโคมลอยขึ้นฟ้า</p>
+                  </div>
+                  <div className="kr-tile-grid" role="radiogroup" aria-label="ชนิดโคม">
+                    {YIPENG_LAMPS.map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        role="radio"
+                        aria-checked={yip.lamp === l}
+                        className="kr-tile"
+                        onClick={() => yip.lamp !== l && pickYip(defaultYipeng(l, yip.spot))}
+                      >
+                        <span className="kr-tile-box">
+                          <span className="kr-tile-thumb" style={{ background: YIPENG_COLORS[l][0] }} aria-hidden="true" />
+                          {yip.lamp === l ? (
+                            <span className="kr-tile-check" aria-hidden="true">
+                              ✓
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="kr-tile-label">{YIPENG_LABEL[l]}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="kr-swatches" role="group" aria-label="สี">
+                    {YIPENG_COLORS[yip.lamp].map((c, i) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className="kr-swatch"
+                        style={{ background: c }}
+                        aria-label={`สีที่ ${i + 1}`}
+                        aria-pressed={yip.color === c}
+                        onClick={() => pickYip({ ...yip, color: c })}
+                      />
+                    ))}
+                  </div>
+                  {yip.lamp === "prathip" ? (
+                    <div className="kr-tile-grid" role="radiogroup" aria-label="ตำแหน่งวางผางประทีป">
+                      {YIPENG_SPOTS.map((sp) => (
+                        <button
+                          key={sp}
+                          type="button"
+                          role="radio"
+                          aria-checked={(yip.spot ?? "ground") === sp}
+                          className="kr-tile"
+                          onClick={() => pickYip({ ...yip, spot: sp })}
+                        >
+                          <span className="kr-tile-label">{YIPENG_SPOT_LABEL[sp]}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <div>
+                    <h2 className="kr-h">เลือกตัวกระทง</h2>
+                    <p className="kr-lead">ของแต่งทุกชิ้นจะวางบนฐานนี้ เลือกฐานก่อนแล้วค่อยแต่ง</p>
+                  </div>
               <div className="kr-tile-grid" role="radiogroup" aria-label="ฐานกระทง">
                 {PICKER_BASES.map((b) => {
                   const active = base === b;
@@ -342,10 +475,12 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
                   );
                 })}
               </div>
+                </>
+              )}
 
               <div className="kr-actions">
-                <Button variant="primary" size="lg" onClick={() => setStep(2)}>
-                  ต่อไป: แต่งกระทง
+                <Button variant="primary" size="lg" onClick={() => setStep(yipeng ? 3 : 2)}>
+                  {yipeng ? "ต่อไป: จุดไฟ" : "ต่อไป: แต่งกระทง"}
                 </Button>
               </div>
             </div>
@@ -480,9 +615,11 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
           {step === 3 ? (
             <div className="kr-panel">
               <div>
-                <h2 className="kr-h">จุดเทียน</h2>
+                <h2 className="kr-h">{yipeng ? "จุดไฟ" : "จุดเทียน"}</h2>
                 <p className="kr-lead">
-                  {fireIdx.length
+                  {yipeng
+                    ? "หยิบไฟแช็กแล้วกดค้างใกล้ไส้ตะเกียงหรือไส้โคมเพื่อจุด"
+                    : fireIdx.length
                     ? "หยิบไฟแช็กแล้วกดค้างใกล้ไส้เทียนหรือปลายธูปเพื่อจุด"
                     : "กระทงนี้ไม่มีเทียนหรือธูปให้จุด ไปต่อได้เลย"}
                 </p>
@@ -493,18 +630,18 @@ export function KrathongCreator({ river }: { river: RiverEntry[] }) {
                     จุดแล้ว {litCount} / {fireIdx.length}
                   </p>
                   <div className="kr-toolbar">
-                    <Button variant="ghost" size="sm" disabled={allLit} onClick={() => setLitState({ items, idx: fireIdx })}>
+                    <Button variant="ghost" size="sm" disabled={allLit} onClick={() => (yipeng ? setYipLit(true) : setLitState({ items, idx: fireIdx }))}>
                       จุดให้ทั้งหมด
                     </Button>
                   </div>
                 </>
               ) : null}
               <div className="kr-actions">
-                <Button variant="ghost" size="md" onClick={() => setStep(2)}>
-                  ย้อนไปแต่ง
+                <Button variant="ghost" size="md" onClick={() => setStep(yipeng ? 1 : 2)}>
+                  {yipeng ? "ย้อนไปเลือกโคม" : "ย้อนไปแต่ง"}
                 </Button>
                 <Button variant="primary" size="lg" disabled={!allLit} onClick={() => setStep(4)}>
-                  ต่อไป: ลอยกระทง
+                  {yipeng ? "ต่อไป: เขียนคำอธิษฐาน" : "ต่อไป: ลอยกระทง"}
                 </Button>
               </div>
             </div>

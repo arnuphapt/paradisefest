@@ -8,11 +8,12 @@
 // React owns the item list; this scene only mirrors it.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { LIGHT_KINDS, MAX_RADIUS, isFireKind, type KrathongBase, type KrathongItem, type RiverEntry } from "@/lib/krathong";
+import { LIGHT_KINDS, MAX_RADIUS, YIPENG_LOCATION, defaultYipeng, isFireKind, type KrathongBase, type KrathongItem, type KrathongLocation, type RiverEntry, type YipengConfig } from "@/lib/krathong";
 import { createKit } from "./kit";
 import { createLighter, LIGHTER_HOT_Y } from "./lighter";
 import { createBloomComposer, createRiverEnv } from "./river-env";
 import { flow, waveHeight, waveNormal } from "./water";
+import { createYipeng } from "./yipeng";
 
 /** edit: decorate (everything unlit). light: same close camera, a lighter lights the fire items. river: everything lit. */
 export type SceneMode = "edit" | "light" | "river";
@@ -43,6 +44,10 @@ export interface KrathongScene {
   setOwnInfo(name: string, wish: string): void;
   /** River camera preset; eases there (instant under reduced motion). */
   setView(view: RiverView): void;
+  /** Skyline backdrop for the chosen location. */
+  setLocation(location: KrathongLocation): void;
+  /** The lamp/lantern shown at Chiang Mai (Yi Peng); the krathong is hidden there. */
+  setYipeng(cfg: YipengConfig | null): void;
   /** Resolves once shaders are compiled; nothing is drawn before that. */
   warmup(): Promise<void>;
   dispose(): void;
@@ -145,7 +150,7 @@ function makeLabel(overlay: HTMLElement, cls: string) {
   return { el, name, wish };
 }
 
-export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts: { mode: SceneMode; handlers: SceneHandlers }): KrathongScene {
+export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElement, opts: { mode: SceneMode; location?: KrathongLocation; handlers: SceneHandlers }): KrathongScene {
   const handlers = opts.handlers;
   const mobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 700;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -160,9 +165,13 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 600);
   const home = new THREE.Vector3(0.5, 3.8, 4.6);
   camera.position.copy(home);
-  const env = createRiverEnv(renderer, scene, { mobile, reducedMotion });
+  const env = createRiverEnv(renderer, scene, { mobile, reducedMotion, location: opts.location });
   const composer = createBloomComposer(renderer, scene, camera, mobile ? 2 : 4);
   const timeScale = env.timeScale;
+  const yip = createYipeng(scene);
+  let location: KrathongLocation = opts.location ?? "bangkok";
+  const yipOn = () => location === YIPENG_LOCATION;
+  yip.setActive(yipOn());
 
   // warm key (soft self-shadows) + golden rim so the krathong reads up close; they follow the own krathong and
   // fade out in river mode, where the moon light and the krathong's own candle do the work
@@ -370,18 +379,25 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
   function lightTick(dt: number, t: number) {
     // the pointer ray meets a plane LIFT above the deck (in world space, since the root bobs)
     ray.setFromCamera(lightNdc, camera);
-    root.updateMatrixWorld();
-    planeN.copy(UP).transformDirection(root.matrixWorld);
-    planeP.set(0, kit.baseTop(base) + LIFT, 0).applyMatrix4(root.matrixWorld);
-    plane.setFromNormalAndCoplanarPoint(planeN, planeP);
-    if (ray.ray.intersectPlane(plane, hitPt)) {
-      root.worldToLocal(hitPt);
-      const r = Math.hypot(hitPt.x, hitPt.z);
-      const k = r > MAX_RADIUS + 0.5 ? (MAX_RADIUS + 0.5) / r : 1;
-      hitPt.x *= k;
-      hitPt.z *= k;
-      lightPos.copy(hitPt);
-      root.localToWorld(lightPos);
+    if (yipOn()) {
+      // Yi Peng: a horizontal plane at the flame's height
+      planeN.copy(UP);
+      plane.setFromNormalAndCoplanarPoint(planeN, yip.wickWorld(planeP));
+      if (ray.ray.intersectPlane(plane, hitPt)) lightPos.copy(hitPt);
+    } else {
+      root.updateMatrixWorld();
+      planeN.copy(UP).transformDirection(root.matrixWorld);
+      planeP.set(0, kit.baseTop(base) + LIFT, 0).applyMatrix4(root.matrixWorld);
+      plane.setFromNormalAndCoplanarPoint(planeN, planeP);
+      if (ray.ray.intersectPlane(plane, hitPt)) {
+        root.worldToLocal(hitPt);
+        const r = Math.hypot(hitPt.x, hitPt.z);
+        const k = r > MAX_RADIUS + 0.5 ? (MAX_RADIUS + 0.5) / r : 1;
+        hitPt.x *= k;
+        hitPt.z *= k;
+        lightPos.copy(hitPt);
+        root.localToWorld(lightPos);
+      }
     }
     const vx = (lightPos.x - lastLx) / Math.max(dt, 1e-3);
     lastLx = lightPos.x;
@@ -401,7 +417,12 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
       lighter.group.localToWorld(hot);
       screenOf(hot.x, hot.y, hot.z, scrA);
       let bestD = Math.max(26, canvas.clientHeight * 0.06);
-      placed.forEach((pl, i) => {
+      if (yipOn()) {
+        if (!lit.has(0) && yip.hasOwn()) {
+          yip.wickWorld(wickW);
+          if (wickW.distanceTo(hot) <= 0.55 && screenOf(wickW.x, wickW.y, wickW.z, scrB) && Math.hypot(scrA.x - scrB.x, scrA.y - scrB.y) < bestD) best = 0;
+        }
+      } else placed.forEach((pl, i) => {
         if (lit.has(i) || !isFireKind(pl.item.kind)) return;
         if (!pl.wick) {
           pl.group.traverse((o) => {
@@ -515,6 +536,7 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
   let tip: { id: string; until: number } | null = null;
 
   const proj = new THREE.Vector3();
+  const yipLab = new THREE.Vector3();
   const pointer = { x: 0, y: 0 };
   function screenOf(x: number, y: number, z: number, out: { x: number; y: number }) {
     proj.set(x, y, z).project(camera);
@@ -552,7 +574,22 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
     }
   }
 
+  let lastOthers: RiverItem[] = [];
+  /** At Chiang Mai the others are lamps on the courtyard and lanterns in the sky instead of krathongs on the river. */
+  function applyOthers() {
+    const list = lastOthers.filter((i) => !i.own);
+    const yo = yipOn();
+    syncFloaters(yo ? [] : lastOthers);
+    yip.setOthers(
+      yo ? list.map((it, i) => ({ id: it.id, cfg: it.entry.payload.yipeng ?? defaultYipeng(i % 2 ? "khomloi" : "prathip") })) : []
+    );
+  }
   function setOthers(items: RiverItem[]) {
+    lastOthers = items;
+    applyOthers();
+  }
+
+  function syncFloaters(items: RiverItem[]) {
     const list = items.filter((i) => !i.own);
     const keep = new Set(list.map((i) => i.id));
     for (const [id, f] of floaters) {
@@ -709,6 +746,7 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
   const warmup = () => {
     forceVisible = true;
     forceLit = true;
+    yip.setForce(true);
     applyLit();
     lighter.setFlame(1, 0, false); // so the lighter's flame shader compiles now, not at the first ignite
     haloMesh.visible = true;
@@ -719,6 +757,7 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
       .then(() => {
         forceVisible = false;
         forceLit = false;
+        yip.setForce(false);
         flameK = 0;
         applyLit();
         warm = true;
@@ -759,6 +798,9 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
     root.scale.setScalar(lerp(1, OWN_SCALE, e));
     root.position.set(px, waveHeight(px, pz, t) - lerp(0.06, 0.07 * OWN_SCALE, e), pz);
     rig.position.set(px, 0, pz);
+
+    root.visible = !yipOn();
+    yip.update(t, dt, { lit: isLit(0), river: mode === "river", e, yaw });
 
     // lighting look: editor product light in edit mode, moonlit river in river mode
     key.intensity = KEY_INTENSITY * (1 - e);
@@ -840,7 +882,10 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
 
     // labels
     const ownShown = mode === "river" && p === 1 && !!ownInfo.name;
-    place(ownLabel, px, 0.95 * OWN_SCALE + 0.3, pz, ownShown ? ownInfo : null, true);
+    if (yipOn()) {
+      yip.labelPos(yipLab);
+      place(ownLabel, yipLab.x, yipLab.y, yipLab.z, ownShown ? ownInfo : null, true);
+    } else place(ownLabel, px, 0.95 * OWN_SCALE + 0.3, pz, ownShown ? ownInfo : null, true);
     if (tip && (performance.now() > tip.until || mode !== "river")) tip = null;
     const tipF = tip ? floaters.get(tip.id) : undefined;
     place(tipLabel, tipF?.x ?? 0, 0.95 * OTHER_SCALE + 0.3, tipF?.z ?? 0, tipF ? tipF.entry : null, false);
@@ -860,6 +905,14 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
     setView(next) {
       view = next;
     },
+    setLocation(next) {
+      if (next === location) return;
+      location = next;
+      env.setLocation(next);
+      yip.setActive(yipOn());
+      applyOthers();
+    },
+    setYipeng: yip.setOwn,
     warmup,
     dispose() {
       renderer.setAnimationLoop(null);
@@ -879,6 +932,7 @@ export function createKrathongScene(canvas: HTMLCanvasElement, overlay: HTMLElem
       lighter.dispose();
       for (const g of [pickGeo, ringGeo, halo.geo]) g.dispose();
       for (const m of [pickMat, ringMat, halo.mat]) m.dispose();
+      yip.dispose();
       env.dispose();
       composer.dispose();
       renderer.dispose();

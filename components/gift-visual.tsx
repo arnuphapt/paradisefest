@@ -10,10 +10,7 @@ const SIZES = "(min-width: 1000px) 28vw, 80vw";
 
 type Cutout = { src: string; w: number; h: number };
 const CUTOUTS: Partial<Record<FeatureType, Cutout>> = {
-  bouquet: { src: "/scrapbook/bouquet.png", w: 1024, h: 1536 },
   xmas: { src: "/scrapbook/gift-box.png", w: 1254, h: 1254 },
-  tarot: { src: "/scrapbook/tarot.png", w: 1536, h: 1024 },
-  booth: { src: "/scrapbook/photo-strip.png", w: 887, h: 1774 },
 };
 
 const SCRAPS = {
@@ -29,8 +26,7 @@ export type ScrapColor = keyof typeof SCRAPS;
 export function scrapFor(type: string): ScrapColor | null {
   if (type === "deeptalk") return "red";
   if (type === "xmas") return "green";
-  if (type === "tarot") return "blue";
-  if (type === "krathong" || type === "bouquet" || type === "booth") return null;
+  if (type === "krathong") return null;
   return "pink";
 }
 
@@ -59,6 +55,16 @@ function ChatDoodle() {
   );
 }
 
+function HeartDoodle() {
+  return (
+    <svg viewBox="0 0 150 110" aria-hidden="true">
+      <path className="doodle" fill="#fdfdfb" d="M10 30q0-8 8-8h114q8 0 8 8v62q0 8-8 8H18q-8 0-8-8z" />
+      <path className="doodle" d="M10 30l65 40 65-40" />
+      <path className="doodle" strokeWidth={2.5} fill="#e8503a" d="M75 62c-14-9-22-16-16-24 5-5 12-2 16 5 4-7 11-10 16-5 6 8-2 15-16 24z" />
+    </svg>
+  );
+}
+
 function StarArt() {
   return (
     <svg viewBox="0 0 240 200" aria-hidden="true">
@@ -81,7 +87,8 @@ export function GiftVisual({ type }: { type: FeatureType | string }) {
   const cutout = CUTOUTS[type as FeatureType];
   if (type === "krathong") art = <Polaroid />;
   else if (type === "deeptalk") art = <ChatDoodle />;
-  else if (cutout) art = <Image src={cutout.src} alt="" width={cutout.w} height={cutout.h} sizes={SIZES} />;
+  else if (type === "valentine") art = <HeartDoodle />;
+  else if (cutout)art = <Image src={cutout.src} alt="" width={cutout.w} height={cutout.h} sizes={SIZES} />;
   else art = <StarArt />;
   return (
     <div className={`gift-art gift-art--${type}`} aria-hidden="true">

@@ -6,8 +6,8 @@ export default function CreateDeeptalkPage() {
     <SiteHeader />
     <main id="main-content" className="editor-main editor-spread" data-spread>
       <header className="editor-heading">
-        <h1>การ์ดเล็ก ๆ <span className="editor-title-tail">ที่ทำให้เราใกล้กัน</span></h1>
-        <p>เลือกคำถามที่อยากชวนเขาคุย ใส่ข้อความจากใจ<br className="hidden sm:block" />แล้วลองเปิดการ์ดไปด้วยกัน</p>
+        <h1>การ์ดเล็ก ๆ <span className="editor-title-tail">ไว้ชวนคุย</span></h1>
+        <p>เลือกคำถามที่อยากถามเขา เขียนข้อความถึงเขาสั้น ๆ<br className="hidden sm:block" />แล้วลองเปิดการ์ดดูก่อนส่ง</p>
       </header>
       <ol className="editor-steps" aria-label="ขั้นตอนแต่งการ์ด">
         <li><span>1</span>เลือกคำถาม</li>

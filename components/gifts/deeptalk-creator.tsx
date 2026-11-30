@@ -59,7 +59,7 @@ export function DeeptalkCreator() {
       void toast({
         tone: "ok",
         title: "สร้างการ์ดคำถามแล้ว",
-        message: "พร้อมส่งลิงก์หรือ QR Code ให้คนสำคัญของคุณได้เลย",
+        message: "ส่งลิงก์หรือ QR Code ให้เขาได้เลย",
       });
     }
   }, [state]);
@@ -164,7 +164,7 @@ export function DeeptalkCreator() {
             <div className="space-y-5">
               <div className="space-y-2">
                 <h2 className="font-display text-xl font-bold text-foreground">
-                  สร้างของขวัญเรียบร้อยแล้ว
+                  สร้างเสร็จแล้ว
                 </h2>
                 <p className="text-sm leading-relaxed text-muted">
                   ส่งลิงก์หรือดาวน์โหลด QR Code จากปุ่มแชร์ด้านล่าง
@@ -214,7 +214,7 @@ export function DeeptalkCreator() {
 
               <div className="space-y-4">
                 <h2 className="font-display text-lg font-bold text-foreground">
-                  เขียนถึงคนสำคัญ
+                  เขียนถึงเขา
                 </h2>
                 <Input
                   label="ชื่อผู้ส่ง"

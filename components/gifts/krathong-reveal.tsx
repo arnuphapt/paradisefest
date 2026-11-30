@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { markGiftOpenedAction } from "@/app/g/[slug]/actions";
 import { RiverStage, composeRiver } from "@/components/krathong/stages";
-import { describeKrathong, type RiverEntry } from "@/lib/krathong";
+import { YIPENG_LABEL, describeKrathong, type RiverEntry } from "@/lib/krathong";
 import type { KrathongGift } from "@/lib/gifts";
 
 export function KrathongReveal({ gift, river }: { gift: KrathongGift; river: RiverEntry[] }) {
@@ -15,7 +15,7 @@ export function KrathongReveal({ gift, river }: { gift: KrathongGift; river: Riv
     void markGiftOpenedAction(gift.slug);
   }, [gift.slug]);
   const items = useMemo(() => composeRiver(river, own), [river, own]);
-  const summary = `กระทงของ ${gift.sender_name}: ${describeKrathong(gift.payload)} คำอธิษฐาน: ${gift.message}`;
+  const summary = `${gift.payload.yipeng ? YIPENG_LABEL[gift.payload.yipeng.lamp] : "กระทง"}ของ ${gift.sender_name}: ${describeKrathong(gift.payload)} คำอธิษฐาน: ${gift.message}`;
 
   return (
     <div className="kr-reveal">

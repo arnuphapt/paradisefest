@@ -77,9 +77,55 @@ export interface KrathongItem {
   color?: string;
 }
 
+export const KRATHONG_LOCATIONS = ["bangkok", "ayutthaya", "sukhothai", "chonburi", "kanchanaburi", "khonkaen", "chiangmai", "phuket"] as const;
+export type KrathongLocation = (typeof KRATHONG_LOCATIONS)[number];
+export const DEFAULT_LOCATION: KrathongLocation = "bangkok";
+export const LOCATION_INFO: Record<KrathongLocation, { label: string; landmark: string }> = {
+  bangkok: { label: "กรุงเทพฯ", landmark: "วัดพระแก้ว" },
+  ayutthaya: { label: "พระนครศรีอยุธยา", landmark: "วัดไชยวัฒนาราม" },
+  sukhothai: { label: "สุโขทัย", landmark: "วัดมหาธาตุ" },
+  chonburi: { label: "ชลบุรี", landmark: "ปราสาทสัจธรรม" },
+  kanchanaburi: { label: "กาญจนบุรี", landmark: "สะพานข้ามแม่น้ำแคว" },
+  khonkaen: { label: "ขอนแก่น", landmark: "บึงสีฐาน" },
+  chiangmai: { label: "เชียงใหม่", landmark: "วัดเจดีย์หลวง" },
+  phuket: { label: "ภูเก็ต", landmark: "สะพานหิน" },
+};
+
+/** Yi Peng (Chiang Mai only): a lamp on the temple courtyard or a sky lantern, instead of a krathong on the river. */
+export const YIPENG_LOCATION: KrathongLocation = "chiangmai";
+export const YIPENG_LAMPS = ["prathip", "khomloi"] as const;
+export type YipengLamp = (typeof YIPENG_LAMPS)[number];
+export const YIPENG_LABEL: Record<YipengLamp, string> = { prathip: "ผางประทีป", khomloi: "โคมลอย" };
+/** Colour choices per lamp. The first entry is the default. Whitelisted: anything else falls back to it. */
+export const YIPENG_COLORS: Record<YipengLamp, readonly string[]> = {
+  prathip: ["#b5562c", "#e9dcc3", "#6e3a22"],
+  khomloi: ["#ffd9a0", "#ff9a3c", "#ff7aa8"],
+};
+/** Where a phang prathip is placed: on the courtyard ground or on the chedi's brick wall. Only meaningful for prathip. */
+export const YIPENG_SPOTS = ["ground", "wall"] as const;
+export type YipengSpot = (typeof YIPENG_SPOTS)[number];
+export const YIPENG_SPOT_LABEL: Record<YipengSpot, string> = { ground: "วางบนลาน", wall: "วางบนกำแพง" };
+export interface YipengConfig {
+  lamp: YipengLamp;
+  color: string;
+  spot?: YipengSpot;
+}
+export const defaultYipeng = (lamp: YipengLamp = "prathip", spot: YipengSpot = "ground"): YipengConfig => ({
+  lamp,
+  color: YIPENG_COLORS[lamp][0],
+  ...(lamp === "prathip" ? { spot } : {}),
+});
+
+/** Night-river skyline backdrop (public/krathong/locations/<id>.webp). */
+export const locationBackdropUrl = (id: KrathongLocation) => `/krathong/locations/${id}.webp`;
+
 export interface KrathongPayload {
   v: 1;
   base: KrathongBase;
+  /** Absent on gifts saved before locations existed; parseKrathongPayload fills in the default. */
+  location?: KrathongLocation;
+  /** Present only at chiangmai (parseKrathongPayload enforces it); then `items` is empty and `base` is ignored. */
+  yipeng?: YipengConfig;
   items: KrathongItem[];
   showWish: boolean;
 }
@@ -136,6 +182,7 @@ export const KIND_COLORS: Partial<Record<KrathongKind, readonly string[]>> = {
 const ALLOWED_COLORS = new Set(Object.values(KIND_COLORS).flat());
 const KIND_SET = new Set<string>(KRATHONG_KINDS);
 const BASE_SET = new Set<string>(KRATHONG_BASES);
+const LOCATION_SET = new Set<string>(KRATHONG_LOCATIONS);
 
 export function defaultColor(kind: KrathongKind): string | undefined {
   return KIND_COLORS[kind]?.[0];
@@ -200,11 +247,20 @@ export function parseKrathongPayload(raw: unknown): KrathongPayload | null {
     }
     items.push(clampItem(item));
   }
-  return { v: 1, base: rec.base as KrathongBase, items, showWish: rec.showWish === true };
+  const location = typeof rec.location === "string" && LOCATION_SET.has(rec.location) ? (rec.location as KrathongLocation) : DEFAULT_LOCATION;
+  const out: KrathongPayload = { v: 1, base: rec.base as KrathongBase, location, items, showWish: rec.showWish === true };
+  if (location === YIPENG_LOCATION) {
+    const y = rec.yipeng && typeof rec.yipeng === "object" ? (rec.yipeng as Record<string, unknown>) : {};
+    const lamp = typeof y.lamp === "string" && (YIPENG_LAMPS as readonly string[]).includes(y.lamp) ? (y.lamp as YipengLamp) : "prathip";
+    const color = typeof y.color === "string" && YIPENG_COLORS[lamp].includes(y.color) ? y.color : YIPENG_COLORS[lamp][0];
+    out.yipeng = { lamp, color, ...(lamp === "prathip" ? { spot: y.spot === "wall" ? ("wall" as const) : ("ground" as const) } : {}) };
+  }
+  return out;
 }
 
 /** Plain-text description for screen readers and share previews. */
 export function describeKrathong(payload: KrathongPayload): string {
+  if (payload.yipeng) return `ยี่เป็งเชียงใหม่ ${YIPENG_LABEL[payload.yipeng.lamp]}${payload.yipeng.spot === "wall" ? " บนกำแพง" : ""}`;
   const counts = new Map<KrathongKind, number>();
   for (const item of payload.items) counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
   const parts = [...counts].map(([kind, n]) => `${KIND_LABEL[kind]} ${n}`);

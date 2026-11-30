@@ -5,7 +5,7 @@ import { getRecentKrathongs } from "@/lib/gifts";
 
 export const metadata: Metadata = {
   title: "ลอยกระทง | paradisefest",
-  description: "ประกอบกระทง เขียนคำอธิษฐาน แล้วลอยลงแม่น้ำยามค่ำคืนร่วมกับคนอื่น",
+  description: "แต่งกระทง เขียนคำอธิษฐาน แล้วลอยลงแม่น้ำตอนกลางคืนไปกับกระทงของคนอื่น",
 };
 
 export default async function CreateKrathongPage() {
@@ -15,7 +15,7 @@ export default async function CreateKrathongPage() {
     <main id="main-content" className="editor-main">
       <header className="editor-heading">
         <h1>ลอยกระทง <span className="editor-title-tail">ไปกับสายน้ำ</span></h1>
-        <p>แต่งกระทงของคุณ เขียนคำอธิษฐาน แล้วปล่อยลอยพร้อมกระทงของคนอื่น</p>
+        <p>แต่งกระทง เขียนคำอธิษฐาน แล้วปล่อยลอยไปกับกระทงของคนอื่น</p>
       </header>
       <KrathongCreator river={river} />
     </main>

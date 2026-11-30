@@ -70,12 +70,12 @@ function ShareDialogBody({
       await navigator.clipboard.writeText(shareUrl);
       onFeedback({
         tone: "success",
-        message: "คัดลอกลิงก์แล้ว ส่งลิงก์นี้ให้คนสำคัญเปิดดูได้เลย",
+        message: "คัดลอกลิงก์แล้ว เอาไปส่งให้เขาได้เลย",
       });
     } catch {
       onFeedback({
         tone: "error",
-        message: "คัดลอกไม่สำเร็จ กรุณาคัดลอกลิงก์จากช่องด้านบนด้วยตนเอง",
+        message: "คัดลอกไม่สำเร็จ ลองคัดลอกลิงก์จากช่องด้านบนเอง",
       });
     }
   };
@@ -90,7 +90,7 @@ function ShareDialogBody({
     link.remove();
     onFeedback({
       tone: "success",
-      message: `เริ่มดาวน์โหลด QR แล้ว ส่งคำขอดาวน์โหลดไฟล์ ${fileName}.png แล้ว`,
+      message: `กำลังดาวน์โหลด QR เป็นไฟล์ ${fileName}.png`,
     });
   };
 
@@ -114,7 +114,7 @@ function ShareDialogBody({
           )}
         </div>
         <p className="text-center text-sm text-muted">
-          สแกน QR Code ด้วยกล้องมือถือเพื่อเปิดดูทันที
+          สแกน QR Code ด้วยกล้องมือถือก็เปิดได้เลย
         </p>
       </div>
 
@@ -180,7 +180,7 @@ export function ShareSheet({
         open={open}
         onOpenChange={setOpen}
         title="แชร์ของขวัญชิ้นนี้"
-        description="ส่งลิงก์หรือดาวน์โหลด QR Code ไปแชร์ต่อได้เลย"
+        description="ส่งลิงก์ หรือโหลด QR Code ไปแชร์ต่อ"
       >
         {open ? (
           <ShareDialogBody
