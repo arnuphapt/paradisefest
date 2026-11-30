@@ -9,9 +9,9 @@ import { getGiftCounts } from "@/lib/gifts";
 
 // Catalogue order; any feature not listed here (a 7th tile and beyond) follows in FEATURES order.
 const cardOrder: string[] = ["deeptalk", "xmas", "krathong", "bouquet", "tarot", "booth"];
-const liveTypes = new Set<string>(["deeptalk"]);
+const liveTypes = new Set<string>(["deeptalk", "krathong"]);
 const labels: Record<FeatureType, { title: string; action: string; detail: string }> = {
-  krathong: { title: "ลอยกระทง", action: "ดูกระทง", detail: "ประกอบกระทง เขียนคำอธิษฐาน แล้วส่งความปรารถนาดีไปกับสายน้ำ" },
+  krathong: { title: "ลอยกระทง", action: "ลอยกระทง", detail: "ประกอบกระทง เขียนคำอธิษฐาน แล้วส่งความปรารถนาดีไปกับสายน้ำ" },
   bouquet: { title: "ช่อดอกไม้", action: "ดูช่อดอกไม้", detail: "เลือกดอกไม้ทีละก้าน กระดาษห่อ ริบบิ้น และคำที่อยากบอกเขา" },
   xmas: { title: "คริสต์มาส", action: "ดูของขวัญ", detail: "ห่อความรู้สึกดี ๆ ใส่กล่อง ผูกโบว์ แล้วรอให้เขาเปิด" },
   tarot: { title: "ไพ่ทาโรต์", action: "ดูสำรับไพ่", detail: "พักสักนิด ตั้งคำถามในใจ แล้วเปิดไพ่ค้นหาคำตอบ" },
@@ -20,10 +20,10 @@ const labels: Record<FeatureType, { title: string; action: string; detail: strin
 };
 
 const questions = [
-  { question: "ตอนนี้เริ่มเล่นอะไรได้บ้าง?", answer: "ลองแต่งชุดการ์ด deeptalk ได้เลย เลือกหมวดความรัก เพื่อน หรือครอบครัว ใส่ชื่อและข้อความ แล้วเปิดการ์ดในตัวอย่างได้ ส่วนของขวัญประเภทอื่นกำลังเตรียมให้ใช้งาน" },
+  { question: "ตอนนี้เริ่มเล่นอะไรได้บ้าง?", answer: "ลองแต่งชุดการ์ด deeptalk ได้เลย เลือกหมวดความรัก เพื่อน หรือครอบครัว ใส่ชื่อและข้อความ แล้วเปิดการ์ดในตัวอย่างได้ หรือประกอบกระทง เขียนคำอธิษฐาน แล้วลอยลงแม่น้ำยามค่ำคืนได้ ส่วนของขวัญประเภทอื่นกำลังเตรียมให้ใช้งาน" },
   { question: "ต้องโหลดแอปไหม?", answer: "เปิดผ่านเบราว์เซอร์ได้เลย ทั้งบนมือถือ แท็บเล็ต และคอมพิวเตอร์" },
   { question: "ลองดูแบบที่คนรับจะเห็นได้ไหม?", answer: "ได้ ดูตัวอย่างสดแบบที่ผู้รับจะเห็นได้ทันทีขณะเลือกการ์ดคำถามในหน้าชวนคุยกัน ก่อนกดสร้างลิงก์ส่งต่อ" },
-  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "สร้างลิงก์และ QR Code สำหรับการ์ด deeptalk ได้แล้ววันนี้ ส่วนของขวัญและกิจกรรมประเภทอื่นกำลังทยอยเปิดให้ใช้งาน" },
+  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "สร้างลิงก์และ QR Code สำหรับการ์ด deeptalk และกระทงลอยน้ำได้แล้ววันนี้ ส่วนของขวัญและกิจกรรมประเภทอื่นกำลังทยอยเปิดให้ใช้งาน" },
 ];
 
 function orderIndex(type: string) {
@@ -54,7 +54,7 @@ export default async function HomePage() {
         {count > 0 ? (
           <span className="gift-status">ส่งต่อแล้ว <strong className="font-semibold tabular-nums">{count.toLocaleString("th-TH")}</strong> ชิ้น</span>
         ) : null}
-        <span className={`gift-status ${live ? "gift-status--ready" : ""}`}>{live ? "ลองแต่งและเปิดการ์ดได้แล้ว" : "กำลังเตรียมให้ใช้งาน"}</span>
+        <span className={`gift-status ${live ? "gift-status--ready" : ""}`}>{live ? (type === "krathong" ? "แต่งกระทงแล้วลอยได้เลย" : "ลองแต่งและเปิดการ์ดได้แล้ว") : "กำลังเตรียมให้ใช้งาน"}</span>
         <span className={`sticker sticker--sm ${live ? "sticker--sun sticker--md" : swipes[i % swipes.length]}`}>{live ? "ลองแต่งเลย →" : `${copy.action} →`}</span>
       </div>
     </>;

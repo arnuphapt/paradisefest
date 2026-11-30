@@ -6,9 +6,10 @@ import { Suspense } from "react";
 import { Scrap } from "@/components/gift-visual";
 import { Tape } from "@/components/tape";
 import { DeeptalkReveal } from "@/components/gifts/deeptalk-reveal";
+import { KrathongReveal } from "@/components/gifts/krathong-reveal";
 import { ShareSheet } from "@/components/share-sheet";
 import { SiteHeader } from "@/components/site-header";
-import { getGift } from "@/lib/gifts";
+import { getGift, getRecentKrathongs } from "@/lib/gifts";
 
 export async function generateMetadata({
   params,
@@ -24,7 +25,7 @@ export async function generateMetadata({
 
   const title = `${gift.title || "ของขวัญ"} — จาก ${gift.sender_name} | paradisefest`;
   const description =
-    gift.message || `เปิดดูของขวัญจาก ${gift.sender_name} บน paradisefest`;
+    (gift.type !== "krathong" && gift.message) || `เปิดดูของขวัญจาก ${gift.sender_name} บน paradisefest`;
 
   return {
     title,
@@ -49,14 +50,17 @@ async function GiftRevealContent({
     notFound();
   }
 
+  const isKrathong = gift.type === "krathong";
+  const river = isKrathong ? await getRecentKrathongs() : [];
+
   return (
     <div className="space-y-8">
       <div className="reveal-topbar">
         <div className="strip">
           <Tape color="pink" className="tape-tl" />
           <header className="gift-message-header strip-paper">
-            <h1>มีเรื่องอยากคุยด้วย</h1>
-            <p>ค่อย ๆ เปิด ค่อย ๆ เล่า ให้การ์ดใบเล็กพาเราใกล้กัน</p>
+            <h1>{isKrathong ? "กระทงลอยมาหาคุณ" : "มีเรื่องอยากคุยด้วย"}</h1>
+            <p>{isKrathong ? "ลอยตามสายน้ำมาพร้อมคำอธิษฐานจากใครคนหนึ่ง" : "ค่อย ๆ เปิด ค่อย ๆ เล่า ให้การ์ดใบเล็กพาเราใกล้กัน"}</p>
           </header>
         </div>
         <div className="reveal-share">
@@ -78,6 +82,8 @@ async function GiftRevealContent({
           </div>
           <Image src="/scrapbook/dried-flowers-b.png" alt="" width={1024} height={1536} sizes="100px" className="press press--b" aria-hidden="true" />
         </div>
+      ) : gift.type === "krathong" ? (
+        <KrathongReveal gift={gift} river={river} />
       ) : (
         notFound()
       )}
@@ -105,11 +111,12 @@ export default function GiftRevealPage({
         </Suspense>
 
         <footer className="reveal-footer">
-          <Link
-            href="/create/deeptalk"
-            className="link-ink"
-          >
+          <Link href="/create/deeptalk" className="link-ink">
             อยากสร้างชุดคำถามส่งให้คนสำคัญบ้างไหม?
+          </Link>
+          <br />
+          <Link href="/create/krathong" className="link-ink">
+            หรืออยากลอยกระทงของตัวเองบ้าง?
           </Link>
         </footer>
       </main>

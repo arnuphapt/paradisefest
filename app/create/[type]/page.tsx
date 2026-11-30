@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { FEATURES, getFeatureByType } from "@/lib/features";
 
 export function generateStaticParams() {
-  return FEATURES.filter(feature => feature.type !== "deeptalk").map(feature => ({ type: feature.type }));
+  return FEATURES.filter(feature => feature.type !== "deeptalk" && feature.type !== "krathong").map(feature => ({ type: feature.type }));
 }
 
 export default async function CreateFeaturePage({ params }: { params: Promise<{ type: string }> }) {

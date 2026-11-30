@@ -4,6 +4,7 @@ import {
   type DeeptalkCategoryId,
 } from "@/content/deeptalk";
 import { getFeatureByType, type FeatureType } from "@/lib/features";
+import { parseKrathongPayload, type KrathongPayload, type RiverEntry } from "@/lib/krathong";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
 export interface DeeptalkPayload {
@@ -26,7 +27,12 @@ export interface DeeptalkGift extends GiftBase {
   payload: DeeptalkPayload;
 }
 
-export type Gift = DeeptalkGift;
+export interface KrathongGift extends GiftBase {
+  type: "krathong";
+  payload: KrathongPayload;
+}
+
+export type Gift = DeeptalkGift | KrathongGift;
 
 interface GiftRow {
   id: string;
@@ -74,6 +80,23 @@ function parseDeeptalkPayload(raw: unknown): DeeptalkPayload | null {
 }
 
 function mapGiftRow(row: GiftRow): Gift | null {
+  if (row.type === "krathong") {
+    const payload = parseKrathongPayload(row.payload);
+    if (!payload) {
+      return null;
+    }
+    return {
+      id: row.id,
+      slug: row.slug,
+      type: "krathong",
+      title: row.title ?? "",
+      message: row.message ?? "",
+      sender_name: row.sender_name ?? "",
+      created_at: row.created_at,
+      payload,
+    };
+  }
+
   if (row.type !== "deeptalk") {
     return null;
   }
@@ -149,5 +172,36 @@ export async function getGiftCounts(): Promise<GiftCounts> {
     return counts;
   } catch {
     return {};
+  }
+}
+
+/**
+ * Recent krathongs for the shared river: display data only (never slugs). The wish comes back
+ * only when its sender opted in. Returns [] if the RPC is missing or fails so the page still works.
+ */
+export async function getRecentKrathongs(): Promise<RiverEntry[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("krathong-river");
+
+  try {
+    const supabase = createSupabaseServerClient();
+    const { data, error } = await supabase.rpc("recent_krathongs", { p_limit: 24 });
+    if (error || !Array.isArray(data)) {
+      return [];
+    }
+    const out: RiverEntry[] = [];
+    for (const row of data as Array<{ payload?: unknown; sender_name?: unknown; message?: unknown }>) {
+      const payload = parseKrathongPayload(row.payload);
+      if (!payload) continue;
+      out.push({
+        payload,
+        name: typeof row.sender_name === "string" ? row.sender_name.slice(0, 60) : "",
+        wish: payload.showWish && typeof row.message === "string" ? row.message.slice(0, 200) : "",
+      });
+    }
+    return out;
+  } catch {
+    return [];
   }
 }
