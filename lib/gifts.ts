@@ -6,6 +6,7 @@ import {
 import { getFeatureByType, type FeatureType } from "@/lib/features";
 import { parseKrathongPayload, type KrathongPayload, type RiverEntry } from "@/lib/krathong";
 import { createSupabaseServerClient } from "@/lib/supabase";
+import { isActivityType, parseActivityPayload, type ActivityType, type ActivityPayload } from "@/lib/activities";
 
 export interface DeeptalkPayload {
   category: DeeptalkCategoryId;
@@ -32,7 +33,11 @@ export interface KrathongGift extends GiftBase {
   payload: KrathongPayload;
 }
 
-export type Gift = DeeptalkGift | KrathongGift;
+export interface ActivityGift extends GiftBase {
+  type: ActivityType;
+  payload: ActivityPayload;
+}
+export type Gift = DeeptalkGift | KrathongGift | ActivityGift;
 
 interface GiftRow {
   id: string;
@@ -80,6 +85,11 @@ function parseDeeptalkPayload(raw: unknown): DeeptalkPayload | null {
 }
 
 function mapGiftRow(row: GiftRow): Gift | null {
+  if (isActivityType(row.type)) {
+    const payload = parseActivityPayload(row.type, row.payload);
+    if (!payload) return null;
+    return { id: row.id, slug: row.slug, type: row.type, title: row.title ?? "", message: row.message ?? "", sender_name: row.sender_name ?? "", created_at: row.created_at, payload };
+  }
   if (row.type === "krathong") {
     const payload = parseKrathongPayload(row.payload);
     if (!payload) {

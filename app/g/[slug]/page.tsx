@@ -10,6 +10,8 @@ import { KrathongReveal } from "@/components/gifts/krathong-reveal";
 import { ShareSheet } from "@/components/share-sheet";
 import { SiteHeader } from "@/components/site-header";
 import { getGift, getRecentKrathongs } from "@/lib/gifts";
+import { ActivityReveal } from "@/components/activities/presentation";
+import { getFeatureByType } from "@/lib/features";
 
 export async function generateMetadata({
   params,
@@ -60,8 +62,8 @@ async function GiftRevealContent({
         <div className="strip">
           <Tape color="pink" className="tape-tl" />
           <header className="gift-message-header strip-paper">
-            <h1>{yipeng ? (yipeng.lamp === "khomloi" ? "โคมลอยมาหาคุณ" : "ผางประทีปส่องสว่างให้คุณ") : isKrathong ? "กระทงลอยมาหาคุณ" : "มีเรื่องอยากคุยด้วย"}</h1>
-            <p>{yipeng ? "ยี่เป็งเชียงใหม่ มีคำอธิษฐานของใครคนหนึ่งมาด้วย" : isKrathong ? "ลอยมาตามน้ำ พร้อมคำอธิษฐานของใครคนหนึ่ง" : "เปิดทีละใบ แล้วคุยกันไปเรื่อย ๆ"}</p>
+            <h1>{yipeng ? (yipeng.lamp === "khomloi" ? "โคมลอยมาหาคุณ" : "ผางประทีปส่องสว่างให้คุณ") : isKrathong ? "กระทงลอยมาหาคุณ" : gift.type === "deeptalk" ? "มีเรื่องอยากคุยด้วย" : getFeatureByType(gift.type)?.name}</h1>
+            <p>{yipeng ? "ยี่เป็งเชียงใหม่ มีคำอธิษฐานของใครคนหนึ่งมาด้วย" : isKrathong ? "ลอยมาตามน้ำ พร้อมคำอธิษฐานของใครคนหนึ่ง" : gift.type === "deeptalk" ? "เปิดทีละใบ แล้วคุยกันไปเรื่อย ๆ" : `ของขวัญจาก ${gift.sender_name} ถึงคุณ`}</p>
           </header>
         </div>
         <div className="reveal-share">
@@ -86,7 +88,7 @@ async function GiftRevealContent({
       ) : gift.type === "krathong" ? (
         <KrathongReveal gift={gift} river={river} />
       ) : (
-        notFound()
+        <ActivityReveal gift={gift} />
       )}
     </div>
   );

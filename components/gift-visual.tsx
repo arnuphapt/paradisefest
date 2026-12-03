@@ -11,6 +11,10 @@ const SIZES = "(min-width: 1000px) 28vw, 80vw";
 type Cutout = { src: string; w: number; h: number };
 const CUTOUTS: Partial<Record<FeatureType, Cutout>> = {
   xmas: { src: "/scrapbook/gift-box.png", w: 1254, h: 1254 },
+  cake: { src: "/gift-assets/cake/assets/images/home/cake-6bnm9j6b.webp", w: 640, h: 582 },
+  bouquet: { src: "/gift-assets/bouquet/promo.webp", w: 804, h: 1503 },
+  crochet: { src: "/gift-assets/crochet/assets/images/home/bear.webp", w: 560, h: 633 },
+  booth: { src: "/gift-assets/photobooth/assets/images/booths/purikura.webp", w: 720, h: 955 },
 };
 
 const SCRAPS = {
@@ -87,7 +91,9 @@ export function GiftVisual({ type }: { type: FeatureType | string }) {
   const cutout = CUTOUTS[type as FeatureType];
   if (type === "krathong") art = <Polaroid />;
   else if (type === "deeptalk") art = <ChatDoodle />;
-  else if (type === "valentine") art = <HeartDoodle />;
+  else if (type === "valentine" || type === "ask") art = <HeartDoodle />;
+  else if (type === "tarot") art = <div className="catalogue-tarot">{[17, 6, 19].map(id => <Image key={id} src={`/gift-assets/tarot/assets/tarot/full/${String(id).padStart(2, "0")}.webp`} alt="" width={240} height={408} sizes="120px" />)}</div>;
+  else if (type === "couple-cards") art = <div className="catalogue-tarot">{["light", "memory", "deep"].map(theme => <Image key={theme} src={`/gift-assets/couple-cards/vectors/card-back-${theme}.svg`} alt="" width={250} height={350} sizes="120px" />)}</div>;
   else if (cutout)art = <Image src={cutout.src} alt="" width={cutout.w} height={cutout.h} sizes={SIZES} />;
   else art = <StarArt />;
   return (

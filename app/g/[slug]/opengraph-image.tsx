@@ -4,6 +4,7 @@ import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { getDeeptalkCategory } from "@/content/deeptalk";
 import { getGift } from "@/lib/gifts";
+import { getFeatureByType } from "@/lib/features";
 
 export const alt = "paradisefest gift preview";
 export const size = {
@@ -101,7 +102,7 @@ export default async function Image({
                 fontWeight: 700,
               }}
             >
-              {category ? `deeptalk · ${category.label}` : gift.type === "krathong" ? (gift.payload.yipeng ? "ยี่เป็งเชียงใหม่" : "ลอยกระทง") : gift.type}
+              {category ? `deeptalk · ${category.label}` : gift.type === "krathong" ? (gift.payload.yipeng ? "ยี่เป็งเชียงใหม่" : "ลอยกระทง") : getFeatureByType(gift.type)?.name ?? gift.type}
             </div>
           </div>
 
