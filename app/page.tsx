@@ -12,11 +12,34 @@ import { SEASON, art } from "@/lib/season";
 
 // Catalogue order; any feature not listed here (a 5th tile and beyond) follows in FEATURES order.
 const cardOrder: string[] = ["krathong", "xmas"];
-const liveTypes = new Set<string>(["krathong", "xmas"]);
-const labels: Partial<Record<FeatureType, { title: string; action: string; detail: string }>> = {
-  krathong: { title: "ลอยกระทง", action: "ลอยกระทง", detail: "แต่งกระทง เขียนคำอธิษฐาน แล้วปล่อยให้ลอยไปตามน้ำ" },
-  xmas: { title: "คริสต์มาส", action: "ดูของขวัญ", detail: "ห่อกล่อง ผูกโบว์ แล้วรอให้เขาเปิด" },
+const labels: Record<FeatureType, { title: string; action: string; pitch: string; bullets: readonly string[] }> = {
+  krathong: {
+    title: "ลอยกระทง",
+    action: "ลองแต่งกระทง",
+    pitch: "แต่งกระทง เขียนคำอธิษฐาน แล้วปล่อยให้ลอยไปตามน้ำ",
+    bullets: [
+      "เลือกแบบกระทงและดอกไม้ตกแต่งได้ตามใจ",
+      "เขียนคำอธิษฐานพร้อมชื่อผู้ส่ง",
+      "ลอยลงแม่น้ำออนไลน์ไปกับกระทงของคนอื่น",
+    ],
+  },
+  xmas: {
+    title: "ของขวัญคริสต์มาส",
+    action: "ลองแต่งของขวัญ",
+    pitch: "ห่อกล่อง ผูกโบว์ แล้วรอให้เขาแกะดูลูกแก้วหิมะ",
+    bullets: [
+      "เลือกฉากในลูกแก้ว สีฐาน และสีหิมะ",
+      "เลือกกระดาษห่อ สีริบบิ้น และโบว์",
+      "ส่งเป็นลิงก์ให้เขาแกะกล่องและเขย่าลูกแก้ว",
+    ],
+  },
 };
+
+const XMAS_MODES = [
+  { id: "globe", label: "กล่องของขวัญ + ลูกแก้วหิมะ", img: "/scrapbook/xmas/options/globe.png", live: true },
+  { id: "tree", label: "ต้นคริสต์มาส 3D", img: "/scrapbook/xmas/options/tree.png", live: false },
+  { id: "booth", label: "บูธคริสต์มาส", img: "/scrapbook/xmas/options/booth.png", live: false },
+] as const;
 
 // Catalogue photos in /public/scrapbook/gifts/<type>.png (1536x1024). z = zoom inside the mount so the subject fills the frame, o = zoom origin (the subject centre).
 // A type missing here falls back to GiftVisual; a new photo with no entry here zooms 1.5 around the centre.
@@ -37,58 +60,73 @@ function orderIndex(type: string) {
   return i === -1 ? cardOrder.length : i;
 }
 
-const swipes = ["sticker--blue", "sticker--ghost", "sticker--pea", "sticker--sun"];
-
-// Mounts are order-driven: 1-2 large, 3-4 compact (stacked beside them), the rest a small tilted grid.
-type Tier = "lg" | "compact" | "sm";
-const tierOf = (i: number): Tier => (i < 2 ? "lg" : i < 4 ? "compact" : "sm");
-
-function photoSizes(i: number) {
-  if (i === 0) return "(min-width: 1000px) 30vw, (min-width: 700px) 45vw, 92vw";
-  if (i < 2) return "(min-width: 1000px) 30vw, 45vw";
-  if (i < 4) return "(min-width: 1000px) 14vw, 45vw";
-  return "(min-width: 1000px) 30vw, 45vw";
-}
-
 const Heart = () => <svg className="faq-heart" aria-hidden="true" viewBox="0 0 16 16"><path d="M8 13.6C3.6 10.4 2 8 2 5.9 2 4.2 3.2 3 4.8 3c1.2 0 2.3.7 3.2 2 .9-1.3 2-2 3.2-2C12.8 3 14 4.2 14 5.9c0 2.1-1.6 4.5-6 7.7z" /></svg>;
 
 export default async function HomePage() {
   const counts = await getGiftCounts();
   const features = [...FEATURES].sort((a, b) => orderIndex(a.type) - orderIndex(b.type));
 
-  function mount(feature: (typeof FEATURES)[number], i: number) {
+  function spread(feature: (typeof FEATURES)[number], i: number) {
     const type = feature.type;
-    const tier = tierOf(i);
-    const mounting = tier !== "sm" || i % 2 === 0 ? "corners" : "washi";
-    const copy = labels[type] ?? { title: feature.name, action: `ลอง${feature.name}`, detail: feature.description };
+    const copy = labels[type];
     const count = counts[type] ?? 0;
-    const live = liveTypes.has(type);
     const photo = photos[type];
-    return <Link key={type} href={`/create/${type}`} style={{ "--n": i } as CSSProperties}
-      className={`mount mount--${tier} mount--${mounting}${live ? "" : " mount--soon"}`} aria-label={`${copy.action} — ${feature.name}`}>
-      <Scrap color={scrapFor(type) ?? "green"} className="mount-scrap" />
-      <div className="mount-frame">
-        <div className="mount-photo" style={photo ? { "--z": photo.z, "--o": photo.o } as CSSProperties : undefined}>
-          {photo
-            ? <Image src={`/scrapbook/gifts/${type}.png`} alt="" width={1536} height={1024} sizes={photoSizes(i)} className="mount-img" />
-            : <GiftVisual type={type} />}
+    const mirror = i % 2 === 1;
+    return (
+      <article key={type} className={`spread spread--${type}${mirror ? " spread--mirror" : ""}`}>
+        <div className="spread-photo">
+          <Link href={`/create/${type}`} tabIndex={-1} aria-hidden="true" style={{ "--n": i } as CSSProperties} className="mount mount--corners">
+            <Scrap color={scrapFor(type) ?? "green"} className="mount-scrap" />
+            <div className="mount-frame">
+              <div className="mount-photo" style={photo ? { "--z": photo.z, "--o": photo.o } as CSSProperties : undefined}>
+                {photo
+                  ? <Image src={`/scrapbook/gifts/${type}.png`} alt="" width={1536} height={1024} sizes="(min-width: 1000px) 45vw, (min-width: 700px) 48vw, 90vw" className="mount-img" />
+                  : <GiftVisual type={type} />}
+              </div>
+              <SeasonDecor slot="mount" />
+              {i === 0 ? <Image src={art("paperclip")} alt="" width={1024} height={1536} sizes="48px" className="clip mount-clip" aria-hidden="true" /> : null}
+              <Tape color={i % 2 ? "pink" : "yellow"} className="tape-tc" />
+            </div>
+          </Link>
         </div>
-        {mounting === "corners" ? <SeasonDecor slot="mount" /> : null}
-        {i === 0 ? <Image src={art("paperclip")} alt="" width={1024} height={1536} sizes="48px" className="clip mount-clip" aria-hidden="true" /> : null}
-        {mounting === "washi" || i === 1 ? <Tape color={i % 2 ? "pink" : "yellow"} className="tape-tc" /> : null}
-      </div>
-      <div className="mount-label">
-        <h3>{copy.title}</h3>
-        <p>{copy.detail}</p>
-        <div className="mount-meta">
-          <span className={`stamp ${live ? "stamp--live" : "stamp--soon"}`} aria-hidden="true">{live ? "พร้อมให้เล่น" : "coming soon"}</span>
-          {count > 0 ? (
-            <span className="gift-status">ส่งต่อแล้ว <strong className="font-semibold tabular-nums">{count.toLocaleString("th-TH")}</strong> ชิ้น</span>
+
+        <div className="spread-notes">
+          <h3>{copy.title}</h3>
+          <p className="spread-pitch">{copy.pitch}</p>
+          <ul className="spread-bullets">
+            {copy.bullets.map(line => <li key={line}><Heart /><span>{line}</span></li>)}
+          </ul>
+
+          {type === "xmas" ? (
+            <div className="xmas-polaroids" aria-label="รูปแบบของขวัญคริสต์มาส">
+              {XMAS_MODES.map(m => m.live ? (
+                <Link key={m.id} href="/create/xmas" className="polaroid-mini">
+                  <span className="polaroid-mini-frame">
+                    <Image src={m.img} alt="" width={240} height={160} sizes="(min-width: 700px) 140px, 28vw" />
+                  </span>
+                  <span className="polaroid-mini-cap">{m.label}</span>
+                </Link>
+              ) : (
+                <div key={m.id} className="polaroid-mini polaroid-mini--soon">
+                  <span className="polaroid-mini-frame">
+                    <Image src={m.img} alt="" width={240} height={160} sizes="(min-width: 700px) 140px, 28vw" />
+                    <span className="polaroid-soon-tag">เร็ว ๆ นี้</span>
+                  </span>
+                  <span className="polaroid-mini-cap">{m.label}</span>
+                </div>
+              ))}
+            </div>
           ) : null}
-          <span className={`sticker sticker--sm ${live ? "sticker--sun sticker--md" : swipes[i % swipes.length]}`}>{live ? "ลองแต่งเลย" : copy.action}</span>
+
+          <div className="spread-actions">
+            <Link href={`/create/${type}`} className="sticker sticker--primary sticker--md">{copy.action}</Link>
+            {count > 0 ? (
+              <span className="gift-status">ส่งต่อแล้ว <strong className="font-semibold tabular-nums">{count.toLocaleString("th-TH")}</strong> ชิ้น</span>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </Link>;
+      </article>
+    );
   }
 
   return <>
@@ -129,8 +167,7 @@ export default async function HomePage() {
             <path d="M38 20q30-5 72-8M50 18l-5-7m5 7-3 7m17-9-5-8m5 8-3 7m17-8-5-8m5 8-3 7m17-9-5-7m5 7-3 7m15-8-4-6m4 6-2 6" stroke="#2f5a3a" strokeWidth="2" />
           </svg>
         </h2>
-        <div className="mounts mounts-lead">{features.slice(0, 4).map((f, i) => mount(f, i))}</div>
-        {features.length > 4 ? <div className="mounts mounts-grid">{features.slice(4).map((f, i) => mount(f, i + 4))}</div> : null}
+        <div className="spreads">{features.map((f, i) => spread(f, i))}</div>
       </section>
 
       <div className="album album-help" style={{ "--i": 2 } as CSSProperties}>

@@ -75,87 +75,88 @@ body:has(.album-stack) .site-wordmark { background: none; transform: none; font-
 .hero-tape--a { left: 3%; bottom: 7%; rotate: -14deg; }
 .hero-tape--b { right: 14%; top: 4%; rotate: 8deg; }
 
-/* ---------- page 2: catalogue of mounted photos ---------- */
-.catalogue-title { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(18px, 2.4vw, 30px); font-family: var(--font-hand), var(--theme-font-sans); font-weight: 700; font-size: clamp(1.85rem, 3vw, 2.45rem); line-height: 1.4; }
+/* ---------- page 2: catalogue spreads (zigzag photo mount + handwritten notes) ---------- */
+.catalogue-title { display: flex; align-items: center; gap: 14px; margin-bottom: clamp(22px, 3vw, 36px); font-family: var(--font-hand), var(--theme-font-sans); font-weight: 700; font-size: clamp(1.85rem, 3vw, 2.45rem); line-height: 1.4; }
 .title-text { border-bottom: 2px dashed var(--tomato-ink); padding-inline: 2px; }
 .title-sprig { width: 108px; height: 36px; flex-shrink: 0; }
-.mounts { display: grid; gap: clamp(22px, 2.6vw, 34px); }
-.mounts-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mounts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: clamp(22px, 2.6vw, 34px); gap: 34px clamp(18px, 2.2vw, 28px); }
-@media (min-width: 1000px) {
-  .mounts-lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.95fr); grid-template-rows: auto auto; }
-  .mounts-lead > :nth-child(1), .mounts-lead > :nth-child(2) { grid-row: 1 / span 2; }
-  .mounts-lead > :nth-child(3) { grid-column: 3; grid-row: 1; }
-  .mounts-lead > :nth-child(4) { grid-column: 3; grid-row: 2; }
-  .mounts-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+
+.spreads { display: flex; flex-direction: column; gap: clamp(32px, 4.5vw, 56px); }
+.spread { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); align-items: center; }
+.spread--mirror { grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr); }
+.spread-photo { position: relative; z-index: 2; min-width: 0; }
+.spread--mirror .spread-photo { grid-column: 2; grid-row: 1; }
+.spread--mirror .spread-notes { grid-column: 1; grid-row: 1; }
 
 .mount {
-  --tilt: 0deg; --z: 1.5; --o: 50% 50%;
+  --tilt: -1deg; --z: 1.5; --o: 50% 50%;
   position: relative; display: flex; flex-direction: column; min-width: 0; color: var(--ink);
   rotate: var(--tilt); filter: var(--drop);
   transition: rotate 380ms var(--ease), translate 380ms var(--ease), filter 380ms var(--ease);
 }
+.spread--mirror .mount { --tilt: 1deg; }
 .mount:is(:hover, :focus-visible) { rotate: 0deg; translate: 0 -6px; filter: var(--drop-lift); }
 .mount:focus-visible { outline: 3px solid var(--ink); outline-offset: 8px; }
-.mounts-lead > :nth-child(odd) { --tilt: -0.8deg; }
-.mounts-lead > :nth-child(even) { --tilt: 0.7deg; }
-.mounts-grid > :nth-child(odd) { --tilt: -1.3deg; }
-.mounts-grid > :nth-child(even) { --tilt: 1.1deg; }
-.mount-scrap { position: absolute; z-index: 0; left: -5%; top: -4%; width: 110%; height: 92%; object-fit: fill; pointer-events: none; }
-.mount-frame { position: relative; z-index: 1; margin: clamp(14px, 5%, 30px) clamp(14px, 5%, 30px) 0; }
+.mount-scrap { position: absolute; z-index: 0; left: -4%; top: -4%; width: 108%; height: 108%; object-fit: fill; pointer-events: none; }
+.mount-frame { position: relative; z-index: 1; margin: clamp(14px, 4%, 26px); }
 .mount-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border: 9px solid #fffdf8; background: #fffdf8; box-shadow: 0 1px 3px #2b211c44; }
 .mount-photo .gift-art { display: grid; place-items: center; height: 100%; }
 .mount-photo .gift-art > * { max-height: 100%; width: auto; }
 .mount-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(var(--z)); transform-origin: var(--o); }
-.mount--soon .mount-img { filter: saturate(0.55); }
 .mount-clip { left: -6px; top: -22px; rotate: -10deg; }
 .mount--corners .mount-photo::before, .mount--corners .mount-photo::after { content: ""; position: absolute; z-index: 2; width: 26px; height: 26px; background: var(--kraft); }
 .mount--corners .mount-photo::before { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
 .mount--corners .mount-photo::after { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-.mount-label {
-  position: relative; z-index: 2; margin: -28px 6% 16px; padding: 12px 16px 14px; border-radius: 10px;
-  background: var(--grain-paper), var(--sun-tint); box-shadow: var(--shadow-scrap);
-  outline: 1.5px dashed var(--album-stitch); outline-offset: -5px;
+
+.spread-notes {
+  position: relative; z-index: 1; min-width: 0;
+  margin-left: -28px;
+  padding: clamp(22px, 3vw, 34px) clamp(20px, 2.8vw, 32px) clamp(22px, 3vw, 34px) clamp(38px, 4.2vw, 52px);
+  background: var(--ruled) 0 12px, var(--grain-paper), var(--paper);
+  border-radius: 6px 12px 8px 10px; box-shadow: var(--shadow-scrap);
+  outline: 1.5px dashed var(--album-stitch); outline-offset: -7px;
+  rotate: 0.5deg;
 }
-.mount-label h3 { font-family: var(--font-hand), var(--theme-font-sans); font-weight: 600; font-size: 1.35rem; line-height: 1.35; }
-.mount-label p { font-family: var(--theme-font-sans); font-weight: 400; font-size: 0.9rem; line-height: 1.65; color: var(--muted); text-wrap: pretty; }
-.mount-meta { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.spread--mirror .spread-notes {
+  margin-left: 0; margin-right: -28px;
+  padding: clamp(22px, 3vw, 34px) clamp(38px, 4.2vw, 52px) clamp(22px, 3vw, 34px) clamp(20px, 2.8vw, 32px);
+  rotate: -0.5deg;
+}
+.spread-notes h3 { font-family: var(--font-hand), var(--theme-font-sans); font-weight: 700; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.35; color: var(--ink); }
+.spread-pitch { margin-top: 6px; font-size: 1rem; line-height: 1.65; color: var(--muted); text-wrap: pretty; }
+.spread-bullets { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 0.94rem; line-height: 1.65; color: var(--ink); }
+.spread-bullets li { display: flex; align-items: baseline; gap: 8px; }
+.spread-bullets .faq-heart { translate: 0 2px; }
+
+.xmas-polaroids { margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.polaroid-mini {
+  display: flex; flex-direction: column; gap: 5px; padding: 6px 6px 8px;
+  background: #fffdf8; border-radius: 3px; box-shadow: 0 1px 2px #2b211c33, 0 4px 8px -3px #2b211c26;
+  color: var(--ink); text-decoration: none; rotate: -1deg;
+  transition: transform 220ms var(--ease), box-shadow 220ms var(--ease);
+}
+.polaroid-mini:nth-child(2) { rotate: 1deg; }
+.polaroid-mini:nth-child(3) { rotate: -0.6deg; }
+a.polaroid-mini:hover { transform: translateY(-3px) rotate(0deg); box-shadow: var(--shadow-scrap); }
+a.polaroid-mini:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.polaroid-mini-frame { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--mat); border-radius: 2px; }
+.polaroid-mini-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.polaroid-mini-cap { font-size: 0.75rem; font-weight: 600; line-height: 1.4; text-align: center; color: var(--ink); text-wrap: balance; }
+.polaroid-mini--soon { opacity: 0.74; cursor: default; }
+.polaroid-mini--soon .polaroid-mini-frame img { filter: saturate(0.4) brightness(0.92); }
+.polaroid-soon-tag {
+  position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px;
+  background: var(--paper); color: var(--tomato-ink); border: 1.5px solid currentColor;
+  font-size: 0.65rem; font-weight: 700; line-height: 1.4; rotate: -4deg;
+}
+
+.spread-actions { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .album-stack .stamp { font-family: var(--theme-font-sans); font-weight: 600; font-style: normal; }
 .album-stack .sticker { font-family: var(--theme-font-sans); font-weight: 600; font-style: normal; }
-.mount .stamp { --stamp-r: -4deg; font-size: 0.85rem; padding-inline: 10px; }
-.gift-status { font-size: 0.8rem; line-height: 1.6; color: var(--muted); }
-.mount .sticker { --r: -2deg; }
-.mount:is(:hover, :focus-visible) .sticker { transform: rotate(0) scale(1.05); }
-.mount--lg .mount-label h3 { font-size: 1.55rem; }
-@media (min-width: 700px) {
-  .mount--lg .mount-label {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2px 14px;
-    margin: -28px 4% 16px; padding: 12px 18px 14px;
-  }
-  .mount--lg .mount-label h3 { grid-column: 1; grid-row: 1; align-self: start; }
-  .mount--lg .mount-label p { grid-column: 1; grid-row: 2; align-self: start; line-height: 1.6; }
-  .mount--lg .mount-meta { grid-column: 2; grid-row: 1 / span 2; align-self: end; margin-top: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
-}
+.gift-status { font-size: 0.85rem; line-height: 1.6; color: var(--muted); }
 
-/* compact (entries 3-4): square photo left, label right, beside the two large mounts */
-@media (min-width: 1000px) {
-  .mount--compact { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; }
-  .mount--compact .mount-scrap { height: 100%; top: 0; }
-  .mount--compact .mount-frame { margin: 16px 0 16px 16px; }
-  .mount--compact .mount-photo { aspect-ratio: 1; border-width: 7px; }
-  .mount--compact .mount-img { transform: scale(calc(1 + (var(--z) - 1) * 0.6)); }
-  .mount--compact .mount-label { margin: 12px 14px 12px -14px; padding: 10px 12px 12px; }
-  .mount--compact .mount-label h3 { font-size: 1.25rem; }
-  .mount--compact .mount-label p { font-size: 0.82rem; line-height: 1.5; }
-  .mount--compact .sticker { min-height: 40px; padding-inline: 0.9em; font-size: 0.95rem; }
-}
-.mount--sm .mount-label h3 { font-size: 1.3rem; }
-.mount--sm .mount-label p { font-size: 0.85rem; line-height: 1.55; }
-
-/* ---------- page 3: help (journaling sheet + kraft tag) ---------- */
-.album-help { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
-.faq-sheet { position: relative; padding: clamp(24px, 3vw, 38px) clamp(20px, 3vw, 40px) clamp(14px, 2vw, 24px); background: var(--ruled) 0 12px, var(--grain-paper), var(--paper); border-radius: 4px 10px 5px 9px; box-shadow: var(--shadow-scrap); rotate: -0.4deg; }
+/* ---------- page 3: help (journaling sheet) ---------- */
+.album-help { display: block; }
+.faq-sheet { position: relative; width: min(100%, 780px); margin-inline: auto; padding: clamp(24px, 3vw, 38px) clamp(20px, 3vw, 40px) clamp(14px, 2vw, 24px); background: var(--ruled) 0 12px, var(--grain-paper), var(--paper); border-radius: 4px 10px 5px 9px; box-shadow: var(--shadow-scrap); rotate: -0.4deg; }
 .faq-title { margin-bottom: 8px; font-family: var(--font-hand), var(--theme-font-sans); font-weight: 700; font-size: clamp(1.65rem, 2.6vw, 2.2rem); line-height: 1.4; }
 .faq-list details + details { border-top: 2px dashed color-mix(in srgb, var(--ink) 20%, transparent); }
 .faq-list summary { display: flex; justify-content: space-between; align-items: center; gap: 18px; min-height: 56px; padding: 12px 0; list-style: none; font-size: 1rem; font-weight: 600; line-height: 1.6; }
@@ -175,8 +176,8 @@ body:has(.album-stack) .site-wordmark { background: none; transform: none; font-
 
 /* ---------- responsive ---------- */
 @media (max-width: 999px) {
-  .album-help { grid-template-columns: 1fr; }
-  .faq-sheet { max-width: 720px; width: 100%; margin-inline: auto; }
+  .spread-notes { margin-left: -16px; padding: 20px 18px 20px 30px; }
+  .spread--mirror .spread-notes { margin-right: -16px; padding: 20px 30px 20px 18px; }
 }
 @media (max-width: 699px) {
   body:has(.album-stack) .site-header { margin-bottom: 14px; padding: 4px 12px; gap: 0 8px; flex-wrap: wrap; justify-content: space-between; }
@@ -191,17 +192,15 @@ body:has(.album-stack) .site-wordmark { background: none; transform: none; font-
   .album-catalogue, .album-help { padding: 20px 14px 24px; }
   .catalogue-title { gap: 8px; }
   .title-sprig { width: 72px; }
-  .mounts-lead, .mounts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
-  .mounts-lead > :nth-child(1) { grid-column: 1 / -1; }
-  .mount-frame { margin: 14px 12px 0; }
+  .spread, .spread--mirror { grid-template-columns: 1fr; }
+  .spread--mirror .spread-photo { grid-column: 1; grid-row: 1; }
+  .spread--mirror .spread-notes { grid-column: 1; grid-row: 2; }
+  .mount-frame { margin: 12px; }
   .mount-photo { border-width: 6px; }
-  .mount-label { margin: -20px 4% 12px; padding: 8px 10px 10px; }
-  .mount-label h3 { font-size: 1.15rem; }
-  .mount--lg:first-child .mount-label h3 { font-size: 1.5rem; }
-  .mount-label p { font-size: 0.8rem; line-height: 1.45; }
-  .mount .sticker { min-height: 40px; padding-inline: 0.8em; font-size: 0.95rem; }
-  .mount--compact .mount-img { transform: scale(var(--z)); }
-  .mount--compact .mount-photo { aspect-ratio: 3 / 2; }
+  .spread-notes, .spread--mirror .spread-notes { margin: -16px 2% 0; padding: 26px 16px 20px; rotate: 0deg; }
+  .xmas-polaroids { gap: 6px; }
+  .polaroid-mini { padding: 4px 4px 6px; }
+  .polaroid-mini-cap { font-size: 0.7rem; }
   .faq-sheet { padding-inline: 16px; }
-    .album-footer { flex-wrap: wrap; }
+  .album-footer { flex-wrap: wrap; }
 }
