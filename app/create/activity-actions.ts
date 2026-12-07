@@ -13,7 +13,7 @@ export async function createActivityGift(_previous: CreateActivityState, form: F
   let json: unknown;
   try { json = JSON.parse(raw); } catch { return { status: "error", error: "อ่านข้อมูลของขวัญไม่ได้ ลองใหม่อีกครั้ง" }; }
   const payload = parseActivityPayload(type, json);
-  if (!payload) return { status: "error", error: type === "booth" ? "กรุณาเลือกรูปให้ครบ 4 รูปก่อนสร้างลิงก์" : type === "tarot" ? "กรุณาเลือกไพ่ให้ครบ 3 ใบ" : type === "xmas" ? "กรุณาเลือกกล่องของขวัญ + ลูกแก้วหิมะ แล้วกรอกให้ครบก่อนสร้างลิงก์" : "กรุณาเลือกแบบและกรอกข้อมูลให้ครบก่อนสร้างลิงก์" };
+  if (!payload) return { status: "error", error: "กรุณาเลือกกล่องของขวัญ + ลูกแก้วหิมะ แล้วกรอกให้ครบก่อนสร้างลิงก์" };
   const giftTitle = title.trim() || getFeatureByType(type)!.name;
   try {
     const { data, error } = await createSupabaseServerClient().rpc("create_gift", { p_type: type, p_payload: payload, p_title: giftTitle, p_message: message.trim() || null, p_sender_name: sender.trim() });

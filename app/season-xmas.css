@@ -60,11 +60,11 @@ html[data-season="xmas"] {
 }
 
 /* ---------- display font: Mali on home & seasonal display headings ---------- */
-[data-season="xmas"] :is(.hero-card h1, .catalogue-title, .faq-title, .invite-body h2, .mount-label h3, .editor-heading h1, .footer-wordmark, .site-wordmark) {
+[data-season="xmas"] :is(.hero-card h1, .catalogue-title, .faq-title, .mount-label h3, .editor-heading h1, .footer-wordmark, .site-wordmark) {
   font-family: var(--font-hand), var(--theme-font-sans);
   line-height: 1.38;
 }
-[data-season="xmas"] :is(.hero-card h1, .catalogue-title, .faq-title, .invite-body h2, .editor-heading h1, .footer-wordmark, .site-wordmark) { font-weight: 700; }
+[data-season="xmas"] :is(.hero-card h1, .catalogue-title, .faq-title, .editor-heading h1, .footer-wordmark, .site-wordmark) { font-weight: 700; }
 [data-season="xmas"] .mount-label h3 { font-weight: 600; }
 
 /* ---------- inline marks ---------- */
@@ -95,7 +95,6 @@ html[data-season="xmas"] {
 /* ---------- inputs ---------- */
 [data-season="xmas"] .notebook-field :is(input, textarea) { border-color: #8b6f4e; background-color: #fffaf0; }
 [data-season="xmas"] .notebook-field input[readonly] { background-color: var(--bubblegum-tint); }
-[data-season="xmas"] .question-row:hover { background: #f0e6d0; }
 
 /* ---------- tabs: selected tab gets a tartan band ---------- */
 [data-season="xmas"] .index-tabs button:is([aria-selected="true"], [aria-current="step"]) {
@@ -132,15 +131,12 @@ html[data-season="xmas"] {
   margin: 0; min-height: 100dvh; border-radius: 0; background: transparent; box-shadow: none; outline: none;
 }
 [data-season="xmas"] .mount--corners .mount-photo::before,
-[data-season="xmas"] .mount--corners .mount-photo::after,
-[data-season="xmas"] .invite-tag::before,
-[data-season="xmas"] .invite-tag::after { display: none; }
+[data-season="xmas"] .mount--corners .mount-photo::after { display: none; }
 [data-season="xmas"] .hero-card h1 mark { background: none; color: inherit; padding-inline: 0; }
 [data-season="xmas"] .mount-label { background: var(--grain-paper), color-mix(in srgb, var(--kraft) 68%, var(--paper)); }
 [data-season="xmas"] .mount-label p,
 [data-season="xmas"] .gift-status { color: #3d3026; }
-[data-season="xmas"] .mount .sticker,
-[data-season="xmas"] .invite-body .sticker { --s: var(--tomato-deep); --s-fg: var(--paper); }
+[data-season="xmas"] .mount .sticker { --s: var(--tomato-deep); --s-fg: var(--paper); }
 [data-season="xmas"] .album { overflow: clip; }
 [data-season="xmas"] .album-hero { padding-top: clamp(92px, 8.5vw, 128px); }
 [data-season="xmas"] .album-catalogue { padding-bottom: clamp(44px, 5vw, 68px); }
@@ -190,8 +186,6 @@ html[data-season="xmas"] {
 [data-season="xmas"] .decor-faq-flake { right: -14px; bottom: -18px; width: 52px; filter: drop-shadow(0 1px 2px #2b211c66); }
 [data-season="xmas"] .decor-faq-holly { left: -18px; top: -18px; width: 88px; rotate: -14deg; z-index: 4; }
 [data-season="xmas"] .decor-faq-pinecone { right: 14px; bottom: 10px; width: 84px; rotate: 10deg; z-index: 4; }
-[data-season="xmas"] .decor-invitation-poinsettia { right: -28px; top: -22px; width: 126px; rotate: 18deg; z-index: 0; }
-[data-season="xmas"] .decor-invitation-tag { inset: 0; z-index: 0; width: 100%; height: 100%; }
 /* creator preview and reveal stage */
 [data-season="xmas"] .decor-stage-corner-a { left: -8px; top: -8px; width: 40px; }
 [data-season="xmas"] .decor-stage-corner-b { right: -8px; bottom: -8px; width: 40px; rotate: 180deg; }
@@ -241,10 +235,6 @@ html[data-season="xmas"] {
   100% { opacity: 0; scale: 0.4; rotate: 20deg; }
 }
 
-/* ---------- invitation tag gentle sway ---------- */
-[data-season="xmas"] .invite-tag { transform-origin: 50% 6%; animation: tag-sway 6s ease-in-out infinite alternate; }
-@keyframes tag-sway { from { rotate: 0.5deg; } to { rotate: 3.5deg; } }
-
 @media (max-width: 699px) {
   [data-season="xmas"] :is(
     .decor-faq-twine, .decor-faq-flake, .decor-faq-pinecone,
@@ -261,14 +251,12 @@ html[data-season="xmas"] {
   [data-season="xmas"] .decor-cat-stamp { left: auto; right: 12px; top: 14px; width: 46px; }
   [data-season="xmas"] .decor-cat-ginger { left: 6px; bottom: 4px; width: 58px; }
   [data-season="xmas"] .decor-cat-orange { right: 6px; bottom: 4px; width: 60px; }
-  [data-season="xmas"] .decor-invitation-poinsettia { right: -12px; top: -14px; width: 88px; }
   [data-season="xmas"] .decor-card-tl, [data-season="xmas"] .decor-card-tr, [data-season="xmas"] .decor-card-br, [data-season="xmas"] .decor-card-bl { width: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-season="xmas"] .fairy-bulb,
   [data-season="xmas"] .ornament-hang,
-  [data-season="xmas"] .invite-tag,
   [data-season="xmas"] .album-hero .hero-scrap,
   [data-season="xmas"] .album-hero .hero-card-wrap,
   [data-season="xmas"] .album-hero :is(.season-decor, .hero-art, .hero-tape, .ornament-hang),

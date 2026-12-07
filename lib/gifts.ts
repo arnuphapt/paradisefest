@@ -1,17 +1,8 @@
 import { cacheLife, cacheTag } from "next/cache";
-import {
-  getDeeptalkCategory,
-  type DeeptalkCategoryId,
-} from "@/content/deeptalk";
 import { getFeatureByType, type FeatureType } from "@/lib/features";
 import { parseKrathongPayload, type KrathongPayload, type RiverEntry } from "@/lib/krathong";
 import { createSupabaseServerClient } from "@/lib/supabase";
 import { isActivityType, parseActivityPayload, type ActivityType, type ActivityPayload } from "@/lib/activities";
-
-export interface DeeptalkPayload {
-  category: DeeptalkCategoryId;
-  questionIds: string[];
-}
 
 export interface GiftBase {
   id: string;
@@ -23,11 +14,6 @@ export interface GiftBase {
   created_at: string;
 }
 
-export interface DeeptalkGift extends GiftBase {
-  type: "deeptalk";
-  payload: DeeptalkPayload;
-}
-
 export interface KrathongGift extends GiftBase {
   type: "krathong";
   payload: KrathongPayload;
@@ -37,7 +23,7 @@ export interface ActivityGift extends GiftBase {
   type: ActivityType;
   payload: ActivityPayload;
 }
-export type Gift = DeeptalkGift | KrathongGift | ActivityGift;
+export type Gift = KrathongGift | ActivityGift;
 
 interface GiftRow {
   id: string;
@@ -58,31 +44,6 @@ export function isValidGiftSlug(slug: string): boolean {
 }
 
 export type GiftCounts = Partial<Record<FeatureType, number>>;
-
-function parseDeeptalkPayload(raw: unknown): DeeptalkPayload | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return null;
-  }
-
-  const record = raw as Record<string, unknown>;
-  if (typeof record.category !== "string" || !Array.isArray(record.questionIds)) {
-    return null;
-  }
-
-  const category = getDeeptalkCategory(record.category);
-  if (!category) {
-    return null;
-  }
-
-  const questionIds = record.questionIds.filter(
-    (item): item is string => typeof item === "string"
-  );
-
-  return {
-    category: category.id,
-    questionIds,
-  };
-}
 
 function mapGiftRow(row: GiftRow): Gift | null {
   if (isActivityType(row.type)) {
@@ -107,25 +68,7 @@ function mapGiftRow(row: GiftRow): Gift | null {
     };
   }
 
-  if (row.type !== "deeptalk") {
-    return null;
-  }
-
-  const payload = parseDeeptalkPayload(row.payload);
-  if (!payload) {
-    return null;
-  }
-
-  return {
-    id: row.id,
-    slug: row.slug,
-    type: "deeptalk",
-    title: row.title ?? "",
-    message: row.message ?? "",
-    sender_name: row.sender_name ?? "",
-    created_at: row.created_at,
-    payload,
-  };
+  return null;
 }
 
 async function fetchCachedGift(slug: string): Promise<Gift | null> {

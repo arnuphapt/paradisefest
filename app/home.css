@@ -165,13 +165,6 @@ body:has(.album-stack) .site-wordmark { background: none; transform: none; font-
 .faq-list summary > svg { width: 18px; height: 18px; flex-shrink: 0; transition: transform 220ms var(--ease); }
 .faq-list details[open] summary > svg { transform: rotate(180deg); }
 .faq-list details p { padding: 0 8px 18px 26px; color: var(--muted); font-size: 0.95rem; line-height: 1.9; max-width: 68ch; }
-.invite-tag { position: relative; width: min(88vw, 340px); aspect-ratio: 2 / 3; margin-inline: auto; padding: 44% 10% 12%; rotate: 2deg; filter: var(--drop); display: flex; flex-direction: column; justify-content: center; }
-.invite-tag::before { content: ""; position: absolute; inset: 0; z-index: 0; background: var(--grain-paper), var(--kraft); clip-path: polygon(24% 0, 76% 0, 100% 9%, 100% 100%, 0 100%, 0 9%); }
-.invite-tag::after { content: ""; position: absolute; z-index: 0; left: calc(50% - 9px); top: 4%; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 1px 2px #2b211c55; }
-.invite-body { position: relative; z-index: 1; transform: translateZ(0); display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: 0; }
-.invite-body h2 { font-family: var(--font-hand), var(--theme-font-sans); font-weight: 700; font-size: clamp(1.45rem, 2vw, 1.7rem); line-height: 1.4; text-wrap: balance; }
-.invite-body p { color: var(--ink); font-size: 1rem; line-height: 1.75; text-wrap: balance; margin: 10px 0 18px; }
-.invite-body .sticker { text-wrap: balance; text-align: center; }
 
 /* ---------- footer on the mat ---------- */
 .album-footer { padding: 6px clamp(8px, 2vw, 24px) 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 0.9rem; color: var(--footer-ink); }
@@ -210,6 +203,5 @@ body:has(.album-stack) .site-wordmark { background: none; transform: none; font-
   .mount--compact .mount-img { transform: scale(var(--z)); }
   .mount--compact .mount-photo { aspect-ratio: 3 / 2; }
   .faq-sheet { padding-inline: 16px; }
-  .invite-tag { width: min(88vw, 340px); }
-  .album-footer { flex-wrap: wrap; }
+    .album-footer { flex-wrap: wrap; }
 }

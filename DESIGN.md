@@ -132,12 +132,12 @@ The ground is white. Colour arrives only as torn construction paper, real cut-ou
 Construction-paper brights on a white page; paper white and ink carry all the reading.
 
 ### Primary
-- **Tomato** (`#e0452b`): the torn red scrap behind the live deeptalk keepsake, the wordmark underline. It does not carry text.
+- **Tomato** (`#e0452b`): the torn red scrap behind the live xmas keepsake, the wordmark underline. It does not carry text.
 - **Tomato Deep** (`#c93a22`): fill of the primary sticker (create-link button). Paper text on it is 4.9:1.
 - **Tomato Ink** (`#b3301a`): the only tomato used as text and stamp colour (both stamps, "from" line, ready status, wavy link underline), 6.3:1 on paper.
 
 ### Secondary
-- **Cobalt** (`#2747c9`): secondary sticker, the deeptalk card back. Paper on cobalt is 7.1:1.
+- **Cobalt** (`#2747c9`): secondary sticker, the plaid hero scrap. Paper on cobalt is 7.1:1.
 - **Pea** (`#a9c23f`): the Christmas ticket scrap, first index tab, green sticker. **Pea Tint** (`#e6efbd`) is the ticked-question highlighter swipe.
 
 ### Tertiary
@@ -179,7 +179,7 @@ Construction-paper brights on a white page; paper white and ink carry all the re
 
 ## Layout
 
-Home is a vertical stack of album pages on a mat (`--mat`, linen grain). Container `min(1400px, 100%)`, pages 14px radius with a 2px dashed stitch inset 10px, ~22px of mat between them, slim cream header bar above. Page 1: hero collage of three torn scraps with a torn cream card holding the h1, a dashed underline, the sub-line and a primary sticker to `#activities`. Page 2: `<section id="activities">` with the catalogue as mounted photos. Page 3: the FAQ as a ruled journaling sheet (7/12) and the invitation as a kraft tag (5/12). The footer sits on the mat. Layout lives in `app/home.css`; the old two-page spread (`body:has([data-spread])` gutter) remains only on the create pages. `/create/deeptalk` puts the heading, steps and a taped preview on the left page and the torn ruled settings sheet with index tabs on the right.
+Home is a vertical stack of album pages on a mat (`--mat`, linen grain). Container `min(1400px, 100%)`, pages 14px radius with a 2px dashed stitch inset 10px, ~22px of mat between them, slim cream header bar above. Page 1: hero collage of three torn scraps with a torn cream card holding the h1, a dashed underline, the sub-line and a primary sticker to `#activities`. Page 2: `<section id="activities">` with the catalogue as mounted photos. Page 3: the FAQ as a ruled journaling sheet. The footer sits on the mat. Layout lives in `app/home.css`; the old two-page spread (`body:has([data-spread])` gutter) remains only on the create pages. `/create/xmas` puts the heading, steps and a taped preview on the left page and the torn ruled settings sheet with index tabs on the right.
 
 The catalogue is order-driven, with no per-type CSS: entries 1-2 are large mounts (about a third of the width each), entries 3-4 are compact horizontal cards stacked in the right third, and entries 5 and up flow into an `auto-fill, minmax(220px, 1fr)` grid of small mounts with alternating tilt and mounting (corners or washi). Photos are `public/scrapbook/gifts/<type>.png`, zoomed inside the mount (`photos` map in `app/page.tsx`) so the subject fills the frame.
 
@@ -245,7 +245,7 @@ Codex-generated rasters in `public/scrapbook/`, shipped via `next/image` with `a
 
 ### Do:
 - **Do** keep all six `/create/<type>` destinations reachable from the home catalogue, plus the live gift counts.
-- **Do** stamp deeptalk as ready ("พร้อมให้เล่น") and every other gift "coming soon" with the status line "กำลังเตรียมให้ใช้งาน".
+- **Do** stamp krathong and xmas as ready ("พร้อมให้เล่น") and every other gift "coming soon" with the status line "กำลังเตรียมให้ใช้งาน".
 - **Do** keep every paragraph on `paper` or `sun-tint` at 4.5:1 or better.
 - **Do** keep native semantics: `<dialog>` with `showModal`, `<details>` / `<summary>` for FAQ, `role="tablist"` with arrow / Home / End, labelled inputs, and a visible 3px ink focus ring.
 - **Do** make decorative images `alt=""` and size them with correct `sizes`.
@@ -269,5 +269,5 @@ A switchable re-papering of the scrapbook as a vintage Christmas album. Layout, 
 - **Tokens:** paper `#f6efe0`, ink `#2b211c`, muted `#5e4f42`; tomato / tomato-deep / tomato-ink are cranberry (`#a3302c` / `#8e2a2a` / `#8a2622`); cobalt is forest green `#2f5a3a`; pea sage `#a9b98a`; bubblegum kraft `#d2b48c`; sun antique gold `#d9b45a`; mat `#2f4a34`.
 - **Ground:** forest-green mat on `html`; `body` is the cream album page with a dashed cranberry stitch (`outline` inset 12px, 8px under 700px). Papers and stickers carry a dashed stitch line; selected tabs a tartan band; dialog tapes are gold-star and gingham.
 - **Display font:** Charmonman (`--font-season-display`) only on `.hero h1`, `.keepsake--feature h2`, `.section-title`, `.editor-heading h1`, `.footer-wordmark`, `.site-wordmark`; line-height 1.45, weight 700 on h1s.
-- **Decor slots** (`components/season-decor.tsx`, `<SeasonDecor slot=... />`, decorative, `pointer-events: none`, hidden below 700px): `hero` (twine bow + 2 gold stars, in `.hero`), `faq` (baker twine + snowflake, in `.faq-list`), `invitation` (kraft tag, in `.home-invitation`), `stage` (gold photo corners on opposite corners + a star, in `.stage-paper` of the creator preview, deeptalk preview and reveal).
+- **Decor slots** (`components/season-decor.tsx`, `<SeasonDecor slot=... />`, decorative, `pointer-events: none`, hidden below 700px): `hero` (twine bow + 2 gold stars, in `.hero`), `faq` (baker twine + snowflake, in `.faq-list`), `stage` (gold photo corners on opposite corners + a star, in `.stage-paper` of the creator preview and reveal).
 - **Motion:** unchanged; nothing new loops.

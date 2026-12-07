@@ -11,35 +11,25 @@ import { getGiftCounts } from "@/lib/gifts";
 import { SEASON, art } from "@/lib/season";
 
 // Catalogue order; any feature not listed here (a 5th tile and beyond) follows in FEATURES order.
-const cardOrder: string[] = ["deeptalk", "krathong", "bouquet", "cake", "crochet", "booth", "tarot", "couple-cards", "valentine", "xmas"];
-const liveTypes = new Set<string>(["deeptalk", "krathong", "bouquet", "cake", "crochet", "booth", "tarot", "couple-cards", "xmas"]);
+const cardOrder: string[] = ["krathong", "xmas"];
+const liveTypes = new Set<string>(["krathong", "xmas"]);
 const labels: Partial<Record<FeatureType, { title: string; action: string; detail: string }>> = {
   krathong: { title: "ลอยกระทง", action: "ลอยกระทง", detail: "แต่งกระทง เขียนคำอธิษฐาน แล้วปล่อยให้ลอยไปตามน้ำ" },
   xmas: { title: "คริสต์มาส", action: "ดูของขวัญ", detail: "ห่อกล่อง ผูกโบว์ แล้วรอให้เขาเปิด" },
-  valentine: { title: "วาเลนไทน์", action: "ดูการ์ดวาเลนไทน์", detail: "เขียนคำที่อยากบอก แนบรูปคู่ แล้วส่งให้เขาเปิดวันวาเลนไทน์" },
-  deeptalk: { title: "ชวนคุยกัน", action: "เลือกการ์ดคำถาม", detail: "บางเรื่องเริ่มจากคำถามเล็ก ๆ ได้ เลือกการ์ดแล้วคุยกันทีละใบ" },
 };
 
 // Catalogue photos in /public/scrapbook/gifts/<type>.png (1536x1024). z = zoom inside the mount so the subject fills the frame, o = zoom origin (the subject centre).
 // A type missing here falls back to GiftVisual; a new photo with no entry here zooms 1.5 around the centre.
 const photos: Record<string, { z: number; o: string }> = {
-  deeptalk: { z: 1.8, o: "47% 50%" },
   krathong: { z: 1.3, o: "47% 55%" },
-  bouquet: { z: 1.4, o: "51% 48%" },
-  cake: { z: 1.15, o: "50% 50%" },
-  crochet: { z: 1.15, o: "50% 52%" },
-  booth: { z: 1.5, o: "45% 38%" },
-  tarot: { z: 1.55, o: "50% 50%" },
-  "couple-cards": { z: 1.3, o: "50% 52%" },
   xmas: { z: 1.3, o: "50% 55%" },
-  valentine: { z: 1.25, o: "50% 52%" },
 };
 
 const questions = [
-  { question: "ตอนนี้เริ่มเล่นอะไรได้บ้าง?", answer: "มีการ์ดชวนคุย กระทง เค้ก ช่อดอกไม้ ตุ๊กตาถัก โฟโต้บูธ ไพ่ทาโรต์ และเกมทายใจคู่รัก เลือกแบบที่ชอบแล้วแต่งให้เป็นของคุณได้เลย ส่วนคริสต์มาสและวาเลนไทน์ยังทำอยู่" },
+  { question: "ตอนนี้เริ่มเล่นอะไรได้บ้าง?", answer: "มีกระทงลอยออนไลน์ และของขวัญคริสต์มาสที่ห่อกล่องผูกโบว์พร้อมลูกแก้วหิมะ เลือกแบบที่ชอบแล้วแต่งให้เป็นของคุณได้เลย" },
   { question: "ต้องโหลดแอปไหม?", answer: "ไม่ต้องโหลด เปิดในเบราว์เซอร์ได้เลย ใช้ได้ทั้งมือถือ แท็บเล็ต และคอมพิวเตอร์" },
-  { question: "ลองดูแบบที่คนรับจะเห็นได้ไหม?", answer: "ได้ ในหน้าชวนคุยกัน ตัวอย่างจะเปลี่ยนตามการ์ดที่เลือก และแสดงแบบที่คนรับเห็น ดูให้พอใจก่อนค่อยกดสร้างลิงก์" },
-  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "ของขวัญที่ติดป้ายพร้อมให้เล่น สร้างได้ทั้งลิงก์และ QR Code แต่งให้พอใจแล้วใส่ชื่อผู้ส่งก่อนสร้างลิงก์ ส่วนเกมทายใจให้เปิดลิงก์เดียวกันคนละเครื่อง" },
+  { question: "ลองดูแบบที่คนรับจะเห็นได้ไหม?", answer: "ได้ ในหน้าแต่งของขวัญ ตัวอย่างจะเปลี่ยนตามที่เลือก และแสดงแบบที่คนรับเห็น ดูให้พอใจก่อนค่อยกดสร้างลิงก์" },
+  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "ของขวัญที่ติดป้ายพร้อมให้เล่น สร้างได้ทั้งลิงก์และ QR Code แต่งให้พอใจแล้วใส่ชื่อผู้ส่งก่อนสร้างลิงก์" },
 ];
 
 function orderIndex(type: string) {
@@ -64,7 +54,7 @@ const Heart = () => <svg className="faq-heart" aria-hidden="true" viewBox="0 0 1
 
 export default async function HomePage() {
   const counts = await getGiftCounts();
-  const features = FEATURES.filter(feature => feature.type !== "ask").sort((a, b) => orderIndex(a.type) - orderIndex(b.type));
+  const features = [...FEATURES].sort((a, b) => orderIndex(a.type) - orderIndex(b.type));
 
   function mount(feature: (typeof FEATURES)[number], i: number) {
     const type = feature.type;
@@ -153,14 +143,6 @@ export default async function HomePage() {
             <p>{item.answer}</p>
           </details>)}</div>
         </section>
-        <aside className="invite-tag">
-          <SeasonDecor slot="invitation" />
-          <div className="invite-body">
-            <h2>เริ่มจากชวนคุยก่อนก็ได้</h2>
-            <p>ไม่ต้องรอวันพิเศษ แค่มีเวลานั่งฟังกัน ก็นับเป็นของขวัญแล้ว</p>
-            <Link href="/create/deeptalk" className="sticker sticker--secondary sticker--md">ลองแต่งการ์ดคำถาม</Link>
-          </div>
-        </aside>
       </div>
 
       <footer className="album-footer"><Link href="/" className="footer-wordmark">paradisefest</Link><span>ทำเอง ส่งให้คนที่รัก</span></footer>

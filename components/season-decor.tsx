@@ -6,7 +6,7 @@ type Piece = { name: string; w: number; h: number; sizes: string; cls: string; e
 
 const corner = (cls: string, sizes = "56px"): Piece => ({ name: "photo-corner", w: 1254, h: 1254, sizes, cls, eager: true });
 
-const SLOTS: Record<"hero" | "card" | "catalogue" | "mount" | "faq" | "invitation" | "stage", Piece[]> = {
+const SLOTS: Record<"hero" | "card" | "catalogue" | "mount" | "faq" | "stage", Piece[]> = {
   hero: [
     { name: "sheet-music", w: 1536, h: 1024, sizes: "160px", cls: "decor-hero-music", eager: true },
     { name: "garland", w: 2172, h: 724, sizes: "(min-width: 1000px) 70vw, 90vw", cls: "decor-hero-garland", eager: true },
@@ -35,10 +35,6 @@ const SLOTS: Record<"hero" | "card" | "catalogue" | "mount" | "faq" | "invitatio
     { name: "snowflake-cream", w: 1254, h: 1254, sizes: "56px", cls: "decor-faq-flake" },
     { name: "holly-sprig", w: 1254, h: 1254, sizes: "110px", cls: "decor-faq-holly" },
     { name: "pinecone", w: 1254, h: 1254, sizes: "96px", cls: "decor-faq-pinecone" },
-  ],
-  invitation: [
-    { name: "poinsettia", w: 1254, h: 1254, sizes: "140px", cls: "decor-invitation-poinsettia" },
-    { name: "tag-kraft", w: 1024, h: 1536, sizes: "160px", cls: "decor-invitation-tag" },
   ],
   stage: [corner("decor-stage-corner-a"), corner("decor-stage-corner-b"), { name: "star-gold", w: 1254, h: 1254, sizes: "36px", cls: "decor-stage-star" }],
 };

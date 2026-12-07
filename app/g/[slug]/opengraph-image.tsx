@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
-import { getDeeptalkCategory } from "@/content/deeptalk";
 import { getGift } from "@/lib/gifts";
 import { getFeatureByType } from "@/lib/features";
 
@@ -31,11 +30,6 @@ export default async function Image({
   if (!gift) {
     notFound();
   }
-
-  const category =
-    gift.type === "deeptalk"
-      ? getDeeptalkCategory(gift.payload.category)
-      : undefined;
 
   return new ImageResponse(
     (
@@ -102,7 +96,7 @@ export default async function Image({
                 fontWeight: 700,
               }}
             >
-              {category ? `deeptalk · ${category.label}` : gift.type === "krathong" ? (gift.payload.yipeng ? "ยี่เป็งเชียงใหม่" : "ลอยกระทง") : getFeatureByType(gift.type)?.name ?? gift.type}
+              {gift.type === "krathong" ? (gift.payload.yipeng ? "ยี่เป็งเชียงใหม่" : "ลอยกระทง") : getFeatureByType(gift.type)?.name ?? gift.type}
             </div>
           </div>
 
@@ -168,7 +162,7 @@ export default async function Image({
                 color: "#5b5249",
               }}
             >
-              {gift.type === "krathong" ? (gift.payload.yipeng ? "แตะเพื่อดูโคมและผางประทีป" : "แตะเพื่อดูกระทง") : "แตะเพื่อเปิดการ์ดคำถาม"}
+              {gift.type === "krathong" ? (gift.payload.yipeng ? "แตะเพื่อดูโคมและผางประทีป" : "แตะเพื่อดูกระทง") : "แตะเพื่อแกะของขวัญ"}
             </div>
           </div>
         </div>
