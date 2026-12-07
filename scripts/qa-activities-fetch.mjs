@@ -12,6 +12,7 @@ const records = {
   ask: { theme: "pink", yesLabel: "ไปด้วยกัน", noLabel: "ไว้คราวหน้านะ" },
   tarot: { question: "เรื่องเล็ก ๆ ที่อยากชวนกันคิด", cards: [0, 6, 17] },
   "couple-cards": { questionIds: ["weekend", "comfort"] },
+  xmas: { mode: "globe", globe: { scene: "cabin", base: "#8a2b2b", snow: "white", text: "สุขสันต์วันคริสต์มาส", wrap: { paper: "tartan", ribbon: "#d9434f", bow: "satin" } } },
 };
 for (const [type, payload] of Object.entries(records)) gifts.set(`qa-${type}`, { id: `qa-id-${type}`, slug: `qa-${type}`, type, payload: { version: 1, recipient: "คนสำคัญ", ...payload }, title: type === "ask" ? "ไปเดินเล่นด้วยกันไหม" : "ของขวัญที่ตั้งใจทำให้", message: "ขอบคุณที่ทำให้วันธรรมดาของเรามีความหมาย", sender_name: "ผู้ส่งทดสอบ", created_at: "2026-12-02T00:00:00.000Z", opened_at: null });
 function couple(p) {

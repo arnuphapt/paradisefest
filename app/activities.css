@@ -310,3 +310,16 @@
   .activity-settings .tarot-deck { gap: 8px; }
   .activity-range { grid-template-columns: 80px minmax(0, 1fr); }
 }
+/* Xmas picker and globe form: native radios inside labels, so keyboard and screen readers get radio-group behaviour for free. */
+.xmas-modes, .xmas-choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.xmas-choice { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 6px 9px 7px 10px; background: var(--paper); color: var(--ink); line-height: 1.6; cursor: pointer; }
+.xmas-choice input[type="radio"] { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: inherit; }
+.xmas-choice:hover:not(:has(input:disabled)) { background: var(--sun-tint); }
+.xmas-choice:has(input:checked) { background: var(--sun-tint); outline: 2px solid var(--ink); outline-offset: -2px; }
+.xmas-choice:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.xmas-choice:has(input:disabled) { cursor: not-allowed; }
+.xmas-choice:has(input:disabled) img { filter: grayscale(1); opacity: .55; }
+.xmas-choice small { color: var(--muted); font-size: .875rem; }
+.xmas-mode { flex: 1 1 150px; max-width: 220px; padding: 8px 8px 12px; }
+.xmas-mode img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 3px; }
+.xmas-color input[type="color"] { width: 64px; min-height: 44px; padding: 2px; border: 1px solid var(--rule); background: var(--paper); cursor: pointer; }

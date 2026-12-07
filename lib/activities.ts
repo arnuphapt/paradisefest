@@ -7,11 +7,16 @@ import stickerGroups from "@/content/activities/stickerGroups.json";
 import { COUPLE_QUESTIONS } from "@/content/activities/couple";
 import { parseCakeDesign, type CakeDesign } from "@/lib/cake-design";
 
-export const ACTIVITY_TYPES = ["cake", "bouquet", "crochet", "booth", "ask", "tarot", "couple-cards"] as const;
+export const ACTIVITY_TYPES = ["cake", "bouquet", "crochet", "booth", "ask", "tarot", "couple-cards", "xmas"] as const;
 export type ActivityType = typeof ACTIVITY_TYPES[number];
 export const isActivityType = (value: string): value is ActivityType => (ACTIVITY_TYPES as readonly string[]).includes(value);
 export const PALETTE = ["#f2c94c", "#f2a7b8", "#d9434f", "#fffbf2", "#b9a3e3", "#8ec5e8", "#6e9b4e", "#6b4226", "#2a2826", "#b07a4f"] as const;
 export interface Stem { flower: string; x: number; z: number; rotation: number; scale: number }
+export const GLOBE_SCENES = ["cabin", "forest", "snowman", "couple"] as const;
+export const GLOBE_PAPERS = ["tartan", "snowflake", "kraft", "pine"] as const;
+export const GLOBE_BOWS = ["satin", "twine"] as const;
+export interface Globe { scene: typeof GLOBE_SCENES[number]; base: string; snow: "white" | "gold"; text?: string; wrap: { paper: typeof GLOBE_PAPERS[number]; ribbon: string; bow: typeof GLOBE_BOWS[number] } }
+export const DEFAULT_GLOBE: Globe = { scene: "cabin", base: "#8a2b2b", snow: "white", wrap: { paper: "tartan", ribbon: "#d9434f", bow: "satin" } };
 export interface ActivityPayload {
   version: 1;
   recipient: string;
@@ -34,6 +39,8 @@ export interface ActivityPayload {
   cake?: CakeDesign;
   cakePhoto?: { image: string; shape: "round" | "square" | "heart"; size: number; border: boolean; mode?: "print" | "cream"; cropX?: number; cropY?: number; zoom?: number };
   bouquet?: { size: "small" | "medium" | "large"; spread: number; ribbon: string; inner: string; pattern: "plain" | "polka"; background: string; tag: string; headline: string; garland?: { flowers: number; color: string; tassel: string }; toy?: { id: string; x: number; z: number; scale: number } };
+  mode?: "tree" | "booth" | "globe";
+  globe?: Globe;
   keepsake?: { photo?: string; voice?: string; musicId?: string; musicStart?: number; unlockAt?: string; box?: { color: string; ribbon: string } };
 }
 const object = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -99,6 +106,16 @@ export function parseActivityPayload(type: ActivityType, raw: unknown): Activity
   } else if (type === "tarot") {
     const question = text(raw.question, 160); if (!question || !Array.isArray(raw.cards) || raw.cards.length !== 3 || new Set(raw.cards).size !== 3 || !raw.cards.every(c => Number.isInteger(c) && number(c, 0, 21))) return null;
     Object.assign(base, { question, cards: raw.cards });
+  } else if (type === "xmas") {
+    // tree and booth modes are rejected until their tickets land
+    if (raw.mode !== "globe" || Object.keys(raw).some(k => !["version", "recipient", "mode", "globe"].includes(k))) return null;
+    const g = raw.globe;
+    if (!object(g) || !(GLOBE_SCENES as readonly unknown[]).includes(g.scene) || !hex(g.base) || (g.snow !== "white" && g.snow !== "gold") || !object(g.wrap)) return null;
+    const w = g.wrap;
+    if (!(GLOBE_PAPERS as readonly unknown[]).includes(w.paper) || !hex(w.ribbon) || !(GLOBE_BOWS as readonly unknown[]).includes(w.bow)) return null;
+    const note = g.text === undefined ? undefined : text(g.text, 40); if (note === null) return null;
+    base.mode = "globe";
+    base.globe = { scene: g.scene as Globe["scene"], base: g.base, snow: g.snow, ...(note ? { text: note } : {}), wrap: { paper: w.paper as Globe["wrap"]["paper"], ribbon: w.ribbon, bow: w.bow as Globe["wrap"]["bow"] } };
   } else {
     if (!Array.isArray(raw.questionIds) || raw.questionIds.length < 1 || raw.questionIds.length > 8 || new Set(raw.questionIds).size !== raw.questionIds.length || !raw.questionIds.every(id => typeof id === "string" && COUPLE_QUESTIONS.some(q => q.id === id))) return null;
     base.questionIds = raw.questionIds;
@@ -122,6 +139,7 @@ export function initialActivity(type: ActivityType): ActivityPayload {
   if (type === "crochet") return { ...base, model: toys[0].id };
   if (type === "bouquet") return { ...base, wrapper: wrappers[0].id, color: "#f4efe9", stems: [0, 13, 1, 13, 0].map((n, i) => ({ flower: flowers[n].id, x: Math.cos(i * 2.4) * .3, z: Math.sin(i * 2.4) * .22, rotation: i * .5, scale: 1 })) };
   if (type === "booth") return { ...base, booth: "3", filter: "none", color: "#fbd9e8", photos: [], stickers: [] };
+  if (type === "xmas") return base;
   if (type === "ask") return { ...base, theme: "pink", yesLabel: "ไปด้วยกัน", noLabel: "ไว้คราวหน้านะ" };
   if (type === "tarot") return { ...base, question: "ความรักช่วงนี้มีอะไรอยากบอกเรา", cards: [] };
   return { ...base, questionIds: COUPLE_QUESTIONS.map(q => q.id) };

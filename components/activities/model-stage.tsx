@@ -5,29 +5,36 @@ import type { createGiftScene } from "./gift-scene";
 import { useActivityEditor } from "./editor-context";
 import { encode } from "uqr";
 import { loadImage } from "./photos";
-export function ModelStage({ type, payload, blown = false, boxed = false, boxPhase = 0, sharePath }: { type: ActivityType; payload: ActivityPayload; blown?: boolean; boxed?: boolean; boxPhase?: number; sharePath?: string }) {
-  const editor = useActivityEditor(), editorRef = useRef(editor); editorRef.current = editor;
+export function ModelStage({ type, payload, blown = false, boxed = false, boxPhase = 0, shakeCount = 0, unboxCount = 0, onUnboxed, sharePath }: { type: ActivityType; payload: ActivityPayload; blown?: boolean; boxed?: boolean; boxPhase?: number; shakeCount?: number; unboxCount?: number; onUnboxed?: () => void; sharePath?: string }) {
+  const editor = useActivityEditor(), editorRef = useRef(editor);
   const [recording, setRecording] = useState(false), [exportError, setExportError] = useState("");
-  const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<ReturnType<typeof createGiftScene> | null>(null), latest = useRef({ type, payload, blown, boxed, boxPhase });
+  const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<ReturnType<typeof createGiftScene> | null>(null), latest = useRef({ type, payload, blown, boxed, boxPhase, unboxCount }), unboxedRef = useRef(onUnboxed);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading"), [retry, setRetry] = useState(0);
-  latest.current = { type, payload, blown, boxed, boxPhase };
+  useEffect(() => { editorRef.current = editor; unboxedRef.current = onUnboxed; latest.current = { type, payload, blown, boxed, boxPhase, unboxCount }; });
   useEffect(() => {
     if (!canvas.current) return;
     let cancelled = false; const element = canvas.current;
     const fail = () => { if (!cancelled) setStatus("error"); }; element.addEventListener("gift-stage-error", fail);
+    const unboxed = () => unboxedRef.current?.(); element.addEventListener("gift-unboxed", unboxed);
     import("./gift-scene").then(async m => {
       if (cancelled) return; const s = m.createGiftScene(element); scene.current = s;
-      const p = latest.current; await s.update(p.type, p.payload, p.blown, p.boxed, p.boxPhase); const e = editorRef.current; s.setEditing(e ? { tools: e.tools, commit: e.commit } : null); if (!cancelled) setStatus("ready");
+      const p = latest.current; await s.update(p.type, p.payload, p.blown, p.boxed, p.boxPhase); const e = editorRef.current; s.setEditing(e ? { tools: e.tools, commit: e.commit } : null); if (!cancelled) setStatus("ready"); if (latest.current.unboxCount > 0) s.unbox();
     }).catch(fail);
-    return () => { cancelled = true; element.removeEventListener("gift-stage-error", fail); scene.current?.dispose(); scene.current = null; };
+    return () => { cancelled = true; element.removeEventListener("gift-stage-error", fail); element.removeEventListener("gift-unboxed", unboxed); scene.current?.dispose(); scene.current = null; };
   }, [retry]);
   useEffect(() => {
     if (!scene.current) return;
     let current = true; setStatus("loading");
-    scene.current.update(type, payload, blown, boxed, boxPhase).then(() => { if (current) setStatus("ready"); }).catch(() => { if (current) setStatus("error"); });
+    scene.current.update(type, payload, blown, boxed, boxPhase).then(() => {
+      if (!current) return;
+      setStatus("ready");
+      if (latest.current.unboxCount > 0) scene.current?.unbox();
+    }).catch(() => { if (current) setStatus("error"); });
     return () => { current = false; };
   }, [type, payload, blown, boxed, boxPhase]);
   useEffect(() => { scene.current?.setEditing(editor ? { tools: editor.tools, commit: editor.commit } : null); }, [editor]);
+  useEffect(() => { if (shakeCount > 0) scene.current?.shake(); }, [shakeCount]);
+  useEffect(() => { if (unboxCount > 0) scene.current?.unbox(); }, [unboxCount]);
   const download = (url: string, name: string) => { const anchor = document.createElement("a"); anchor.href = url; anchor.download = name; anchor.click(); };
   async function downloadSnapshot() {
     const url = scene.current?.snapshot(); if (!url) return;

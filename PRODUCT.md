@@ -25,7 +25,7 @@ Two sides: the creator flow (`/create/<type>`, live preview beside settings) and
 ## Capabilities and Constraints
 
 - Live today: deeptalk card creation, preview, share link + QR, reveal. Counts of sent gifts per type come from Supabase.
-- Live: deeptalk, krathong. Planned, not live: xmas, valentine. UI must never imply they work yet.
+- Live: deeptalk, krathong, bouquet, cake, crochet, booth, tarot, couple-cards, and xmas (wrapped gift + snow globe; 3D tree and Christmas booth coming soon). Planned, not live: valentine. UI must never imply coming-soon modes or activities work yet.
 - Dice confirmed (2026-11-30): more interactive activities of this kind will keep being added; the catalogue must take new tiles without redesign.
 - Stack: Next.js 16, React 19, Tailwind 4, Supabase. No personal accounts or saved links.
 

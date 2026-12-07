@@ -55,9 +55,13 @@ export function VoicePlayer({ source }: { source: string }) {
   const [playing, setPlaying] = useState(false);
   return <div className="keepsake-voice"><audio ref={audio} src={source} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} preload="metadata" /><button type="button" className="activity-tool" aria-pressed={playing} onClick={() => { if (playing) audio.current?.pause(); else void audio.current?.play().catch(() => setPlaying(false)); }}>{playing ? "หยุดฟังเสียง" : "ฟังเสียงที่ฝากไว้"}</button></div>;
 }
+export function XmasUnbox({ payload, sender, onDone }: { payload: ActivityPayload; sender: string; onDone(): void }) {
+  const [started, setStarted] = useState(false);
+  return <div className="keepsake-unbox"><ModelStage type="xmas" payload={payload} boxed unboxCount={started ? 1 : 0} onUnboxed={onDone} /><h2>ของขวัญจาก {sender}</h2><Button disabled={started} onClick={() => setStarted(true)}>{started ? "กำลังแกะ…" : "แกะของขวัญ"}</Button></div>;
+}
 export function KeepsakeReveal({ gift, children }: { gift: ActivityGift; children: ReactNode }) {
   const keepsake = gift.payload.keepsake;
-  const [now, setNow] = useState<number | null>(null), [opened, setOpened] = useState(!keepsake?.box), [music, setMusic] = useState(false), [boxPhase, setBoxPhase] = useState(0);
+  const [now, setNow] = useState<number | null>(null), [opened, setOpened] = useState(!keepsake?.box && !(gift.type === "xmas" && gift.payload.mode === "globe")), [music, setMusic] = useState(false), [boxPhase, setBoxPhase] = useState(0);
   useEffect(() => { if (!keepsake?.unlockAt) return; const tick = () => setNow(Date.now()); tick(); const timer = setInterval(tick, 1000); return () => clearInterval(timer); }, [keepsake?.unlockAt]);
   const deadline = keepsake?.unlockAt ? Date.parse(keepsake.unlockAt) : 0, locked = !!deadline && (now === null || now < deadline);
   useEffect(() => { if (!locked && opened) void markGiftOpenedAction(gift.slug); }, [gift.slug, locked, opened]);
@@ -65,6 +69,7 @@ export function KeepsakeReveal({ gift, children }: { gift: ActivityGift; childre
     const seconds = now === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
     return <div className="keepsake-countdown"><h2>มีของขวัญรอคุณอยู่</h2><p>เปิดวันที่ {new Intl.DateTimeFormat("th-TH", { dateStyle: "long", timeStyle: "short" }).format(new Date(deadline))}</p><p className="activity-handwritten" role="timer">{seconds === null ? "กำลังเช็กเวลา…" : `${Math.floor(seconds / 86400)} วัน ${Math.floor(seconds % 86400 / 3600)} ชั่วโมง ${Math.floor(seconds % 3600 / 60)} นาที ${seconds % 60} วินาที`}</p></div>;
   }
+  if (!opened && gift.type === "xmas") return <XmasUnbox payload={gift.payload} sender={gift.sender_name} onDone={() => setOpened(true)} />;
   if (!opened && gift.type === "cake") return <div className="keepsake-unbox"><ModelStage type="cake" payload={gift.payload} boxed boxPhase={boxPhase} /><h2>ของขวัญจาก {gift.sender_name}</h2><Button onClick={() => { if (boxPhase < 2) setBoxPhase(phase => phase + 1); else setOpened(true); }}>{["แกะโบว์แล้วเปิดกล่อง", "ยกฝากล่อง", "กางกล่องดูเค้ก"][boxPhase]}</Button></div>;
   return <>{children}{keepsake?.photo || keepsake?.voice || keepsake?.musicId ? <section className="keepsake-card"><h2>ฝากไว้ให้คุณ</h2>{keepsake.photo ? <img src={keepsake.photo} alt="รูปที่ผู้ส่งแนบมากับของขวัญ" width={480} height={360} /> : null}{keepsake.voice ? <VoicePlayer source={keepsake.voice} /> : null}{keepsake.musicId ? music ? <iframe title="เพลงที่ผู้ส่งเลือกให้คุณ" src={`https://www.youtube-nocookie.com/embed/${keepsake.musicId}?start=${keepsake.musicStart ?? 0}&autoplay=1`} allow="autoplay; encrypted-media" allowFullScreen /> : <Button variant="secondary" onClick={() => setMusic(true)}>เปิดเพลงที่เลือกให้</Button> : null}</section> : null}</>;
 }

@@ -12,7 +12,7 @@ import { SEASON, art } from "@/lib/season";
 
 // Catalogue order; any feature not listed here (a 5th tile and beyond) follows in FEATURES order.
 const cardOrder: string[] = ["deeptalk", "krathong", "bouquet", "cake", "crochet", "booth", "tarot", "couple-cards", "valentine", "xmas"];
-const liveTypes = new Set<string>(["deeptalk", "krathong", "bouquet", "cake", "crochet", "booth", "tarot", "couple-cards"]);
+const liveTypes = new Set<string>(["deeptalk", "krathong", "bouquet", "cake", "crochet", "booth", "tarot", "couple-cards", "xmas"]);
 const labels: Partial<Record<FeatureType, { title: string; action: string; detail: string }>> = {
   krathong: { title: "ลอยกระทง", action: "ลอยกระทง", detail: "แต่งกระทง เขียนคำอธิษฐาน แล้วปล่อยให้ลอยไปตามน้ำ" },
   xmas: { title: "คริสต์มาส", action: "ดูของขวัญ", detail: "ห่อกล่อง ผูกโบว์ แล้วรอให้เขาเปิด" },

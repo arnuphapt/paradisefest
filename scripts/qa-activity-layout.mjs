@@ -11,10 +11,11 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
-    for (const type of ['cake', 'bouquet', 'crochet', 'booth', 'tarot', 'couple-cards']) {
+    for (const type of ['cake', 'bouquet', 'crochet', 'booth', 'tarot', 'couple-cards', 'xmas']) {
       await page.goto(`http://localhost:3100/create/${type}`);
       await page.locator('.activity-step-nav').waitFor();
-      if (['cake', 'bouquet', 'crochet'].includes(type)) await page.waitForFunction(() => !document.querySelector('.activity-model-status'), {}, { timeout: 45000 });
+      if (type === 'xmas') await page.click('input[name="xmas-mode"][value="globe"]');
+      if (['cake', 'bouquet', 'crochet', 'xmas'].includes(type)) await page.waitForFunction(() => !document.querySelector('.activity-model-status'), {}, { timeout: 45000 });
       assert.equal(await page.locator('.editor-steps').count(), 0);
       assert.equal(await page.locator('.activity-step-nav').count(), 1);
       assert.equal(await page.locator('select').count(), 0);
