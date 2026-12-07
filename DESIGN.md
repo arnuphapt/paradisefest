@@ -179,11 +179,11 @@ Construction-paper brights on a white page; paper white and ink carry all the re
 
 ## Layout
 
-An open spread, not a grid of equals. Wide screens (1000px and up): container `min(1400px, 100%)`, two equal pages separated by a `clamp(48px, 6vw, 96px)` gutter, with a fixed gutter shadow behind them (`body:has([data-spread])::before`). Home: the left page holds the hero strip, the deeptalk keepsake (index-card deck on a torn red scrap, paperclip, stamp, margin note) and the krathong polaroid; the right page is a 6-column collage where the valentine envelope and the Christmas ticket overlap through grid spans and negative margins. FAQ and invitation form a second spread row. `/create/deeptalk` puts the heading, steps and a taped preview on the left page and the torn ruled settings sheet with index tabs on the right.
+Home is a vertical stack of album pages on a mat (`--mat`, linen grain). Container `min(1400px, 100%)`, pages 14px radius with a 2px dashed stitch inset 10px, ~22px of mat between them, slim cream header bar above. Page 1: hero collage of three torn scraps with a torn cream card holding the h1, a dashed underline, the sub-line and a primary sticker to `#activities`. Page 2: `<section id="activities">` with the catalogue as mounted photos. Page 3: the FAQ as a ruled journaling sheet (7/12) and the invitation as a kraft tag (5/12). The footer sits on the mat. Layout lives in `app/home.css`; the old two-page spread (`body:has([data-spread])` gutter) remains only on the create pages. `/create/deeptalk` puts the heading, steps and a taped preview on the left page and the torn ruled settings sheet with index tabs on the right.
 
-The catalogue is order-driven: entry 1 is the feature, entry 2 the ticket, entries 3 to 6 take fixed collage slots, and any entry from the 7th on flows in as a pink-scrap card with a doodle star and alternating tilt, with no CSS change.
+The catalogue is order-driven, with no per-type CSS: entries 1-2 are large mounts (about a third of the width each), entries 3-4 are compact horizontal cards stacked in the right third, and entries 5 and up flow into an `auto-fill, minmax(220px, 1fr)` grid of small mounts with alternating tilt and mounting (corners or washi). Photos are `public/scrapbook/gifts/<type>.png`, zoomed inside the mount (`photos` map in `app/page.tsx`) so the subject fills the frame.
 
-Below 1000px `.page-left` and `.page-right` become `display: contents`, so the keepsakes form one column that alternates left and right with slight overlap. Below 700px the hero loses its strip and the binding dots appear. No horizontal overflow at 390 or 1440 (`overflow-x: clip` as a backstop).
+700-999px: catalogue in 2 columns, help page stacked. Below 700px: pages 8px from the edge, hero card full width, catalogue entry 1 full width and everything after it in 2 columns, FAQ and tag stacked; the nav keeps three compact links under the wordmark. No horizontal overflow at 390 or 1440 (`overflow-x: clip` as a backstop).
 
 ## Elevation & Depth
 
@@ -223,7 +223,7 @@ A native `<dialog>` as a taped ruled sheet, one pink and one blue CSS tape at th
 A sticky note (`sun-tint` default; pale pea, amber and tomato for ok, warn and error via `data-tone`), a translucent tape strip and alternating tilt.
 
 ### Keepsake (signature)
-`app/page.tsx` and `.keepsake`. A `<Link>` holds the focus ring and the whole collage. Feature (deeptalk): red torn scrap, two tilted ruled index cards, paperclip, ready stamp, yellow "ลองแต่งเลย" sticker. Ticket (Christmas): green scrap with the gift box popping out and a white note. Page items: art (polaroid, heart envelope doodle) overlapping a torn white label with a "coming soon" stamp, status line, live count and a coloured action swipe. One staggered pasting entrance plays on load.
+`app/page.tsx` and `.mount`. A `<Link>` holds the focus ring and the whole mount: a torn scrap (`scrapFor(type)`), a white-bordered photo with corners or a washi strip (paperclip on the first), and a stitched caption label overlapping the photo's bottom edge with title, one-line detail, ready or coming-soon stamp, live count and the action sticker. Coming-soon photos are desaturated. A type without a photo falls back to `GiftVisual`. One entrance plays once on first paint: the album pages slide up in order.
 
 ### Tape
 `components/tape.tsx`: raster washi tape through `next/image`, `opacity: .86` and `mix-blend-mode: multiply` so pink and yellow stay translucent. Positioned with `.tape-tl`, `.tape-tr`, `.tape-tc`.
@@ -252,10 +252,22 @@ Codex-generated rasters in `public/scrapbook/`, shipped via `next/image` with `a
 - **Do** let a 7th catalogue entry flow in with no layout edits.
 
 ### Don't:
-- **Don't** colour the page ground, or let a kraft, cork or pegboard look back in.
+- **Don't** colour the page ground, or let a kraft, cork or pegboard look back in, except under the seasonal xmas theme.
 - **Don't** lay the catalogue out as a uniform grid of identical tiles.
 - **Don't** use hard zero-blur offset shadows, gradient text, eyebrow labels above headings, emoji or unicode as icons, or many-vertex clip-path for torn edges.
 - **Don't** put text on a scrap without a label or index card.
 - **Don't** use bold on Sriracha, or drop Thai line-height below 1.3 for display and 1.7 for body.
 - **Don't** animate under `prefers-reduced-motion`, or replay the pasting entrance beyond first paint.
 - **Don't** change behaviour, data or copy to fit a layout; the stamp, sticker and margin-note strings are the only added copy.
+
+## Seasonal theme: xmas
+
+A switchable re-papering of the scrapbook as a vintage Christmas album. Layout, composition, copy, behaviour and data are unchanged.
+
+- **Switch:** `SEASON` in `lib/season.ts` (`"xmas"` or `null`). `null` restores the regular look: no `data-season` on `<html>`, no xmas CSS, no decor, original art. `art(name)` returns `/scrapbook/xmas/<name>.png` when a season is set, else `/scrapbook/<name>.png`; use it for every cut-out that has a seasonal twin. Names without a twin (`krathong-photo`) stay literal.
+- **CSS:** all rules live in `app/season-xmas.css`, imported from `app/globals.css`, every rule scoped under `[data-season="xmas"]`. Tokens are overridden on `html[data-season="xmas"]` so they outrank `:root`.
+- **Tokens:** paper `#f6efe0`, ink `#2b211c`, muted `#5e4f42`; tomato / tomato-deep / tomato-ink are cranberry (`#a3302c` / `#8e2a2a` / `#8a2622`); cobalt is forest green `#2f5a3a`; pea sage `#a9b98a`; bubblegum kraft `#d2b48c`; sun antique gold `#d9b45a`; mat `#2f4a34`.
+- **Ground:** forest-green mat on `html`; `body` is the cream album page with a dashed cranberry stitch (`outline` inset 12px, 8px under 700px). Papers and stickers carry a dashed stitch line; selected tabs a tartan band; dialog tapes are gold-star and gingham.
+- **Display font:** Charmonman (`--font-season-display`) only on `.hero h1`, `.keepsake--feature h2`, `.section-title`, `.editor-heading h1`, `.footer-wordmark`, `.site-wordmark`; line-height 1.45, weight 700 on h1s.
+- **Decor slots** (`components/season-decor.tsx`, `<SeasonDecor slot=... />`, decorative, `pointer-events: none`, hidden below 700px): `hero` (twine bow + 2 gold stars, in `.hero`), `faq` (baker twine + snowflake, in `.faq-list`), `invitation` (kraft tag, in `.home-invitation`), `stage` (gold photo corners on opposite corners + a star, in `.stage-paper` of the creator preview, deeptalk preview and reveal).
+- **Motion:** unchanged; nothing new loops.

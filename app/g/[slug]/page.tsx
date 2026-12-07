@@ -5,6 +5,8 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { Scrap } from "@/components/gift-visual";
 import { Tape } from "@/components/tape";
+import { SeasonDecor } from "@/components/season-decor";
+import { art } from "@/lib/season";
 import { DeeptalkReveal } from "@/components/gifts/deeptalk-reveal";
 import { KrathongReveal } from "@/components/gifts/krathong-reveal";
 import { ShareSheet } from "@/components/share-sheet";
@@ -81,9 +83,10 @@ async function GiftRevealContent({
           <Scrap color="red" className="stage-scrap stage-scrap--b" />
           <Tape color="yellow" className="tape-tl" />
           <div className="stage-paper">
+            <SeasonDecor slot="stage" />
             <DeeptalkReveal gift={gift} keyboardScope="global" trackOpen />
           </div>
-          <Image src="/scrapbook/dried-flowers-b.png" alt="" width={1024} height={1536} sizes="100px" className="press press--b" aria-hidden="true" />
+          <Image src={art("dried-flowers-b")} alt="" width={1024} height={1536} sizes="100px" className="press press--b" aria-hidden="true" />
         </div>
       ) : gift.type === "krathong" ? (
         <KrathongReveal gift={gift} river={river} />

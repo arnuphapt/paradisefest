@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { FeatureType } from "@/lib/features";
+import { art } from "@/lib/season";
 
 /* Collage art, one keepsake per gift: real cut-out rasters from /public/scrapbook,
    plus authored ink doodles for deeptalk and for any gift type without a cut-out yet. */
@@ -10,7 +11,7 @@ const SIZES = "(min-width: 1000px) 28vw, 80vw";
 
 type Cutout = { src: string; w: number; h: number };
 const CUTOUTS: Partial<Record<FeatureType, Cutout>> = {
-  xmas: { src: "/scrapbook/gift-box.png", w: 1254, h: 1254 },
+  xmas: { src: art("gift-box"), w: 1254, h: 1254 },
   cake: { src: "/gift-assets/cake/assets/images/home/cake-6bnm9j6b.webp", w: 640, h: 582 },
   bouquet: { src: "/gift-assets/bouquet/promo.webp", w: 804, h: 1503 },
   crochet: { src: "/gift-assets/crochet/assets/images/home/bear.webp", w: 560, h: 633 },
@@ -18,10 +19,10 @@ const CUTOUTS: Partial<Record<FeatureType, Cutout>> = {
 };
 
 const SCRAPS = {
-  red: "/scrapbook/scrap-red.png",
-  blue: "/scrapbook/scrap-blue.png",
-  green: "/scrapbook/scrap-green.png",
-  pink: "/scrapbook/scrap-pink.png",
+  red: art("scrap-red"),
+  blue: art("scrap-blue"),
+  green: art("scrap-green"),
+  pink: art("scrap-pink"),
 } as const;
 
 export type ScrapColor = keyof typeof SCRAPS;

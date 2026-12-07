@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import { GiftVisual, Scrap, scrapFor } from "@/components/gift-visual";
 import { Tape } from "@/components/tape";
+import { art } from "@/lib/season";
 import { SiteHeader } from "@/components/site-header";
 import { FEATURES, getFeatureByType } from "@/lib/features";
 import { isActivityType } from "@/lib/activities";
@@ -25,7 +26,7 @@ export default async function CreateFeaturePage({ params }: { params: Promise<{ 
           <Scrap color={scrapFor(feature.type) ?? "pink"} className="keepsake-scrap" />
           <Tape color="pink" className="tape-tl" />
           <GiftVisual type={feature.type} />
-          <Image src="/scrapbook/daisy.png" alt="" width={1254} height={1254} sizes="120px" className="press press--daisy" aria-hidden="true" />
+          <Image src={art("daisy")} alt="" width={1254} height={1254} sizes="120px" className="press press--daisy" aria-hidden="true" />
         </div>
         <section className="coming-soon-sheet">
           <Tape color="blue" className="tape-tc" />

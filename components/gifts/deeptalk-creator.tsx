@@ -10,6 +10,8 @@ import {
 import { Scrap } from "@/components/gift-visual";
 import { ShareSheet } from "@/components/share-sheet";
 import { Tape } from "@/components/tape";
+import { SeasonDecor } from "@/components/season-decor";
+import { art } from "@/lib/season";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -254,7 +256,7 @@ export function DeeptalkCreator() {
             </form>
           </Card>
         )}
-        <Image src="/scrapbook/dried-flowers-b.png" alt="" width={1024} height={1536} sizes="100px" className="press press--b" aria-hidden="true" />
+        <Image src={art("dried-flowers-b")} alt="" width={1024} height={1536} sizes="100px" className="press press--b" aria-hidden="true" />
       </div>
 
       <section
@@ -264,8 +266,9 @@ export function DeeptalkCreator() {
         <Scrap color="blue" className="stage-scrap stage-scrap--a" />
         <Scrap color="red" className="stage-scrap stage-scrap--b" />
         <Tape color="yellow" className="tape-tl" />
-        <Image src="/scrapbook/paperclip.png" alt="" width={1024} height={1536} sizes="48px" className="clip" aria-hidden="true" />
+        <Image src={art("paperclip")} alt="" width={1024} height={1536} sizes="48px" className="clip" aria-hidden="true" />
         <div className="stage-paper">
+          <SeasonDecor slot="stage" />
           <div className="creator-preview-label">
             <h2>
               แบบที่เขาจะเห็น
@@ -277,7 +280,7 @@ export function DeeptalkCreator() {
             gift={previewGift}
           />
         </div>
-        <Image src="/scrapbook/dried-flowers-a.png" alt="" width={1024} height={1536} sizes="110px" className="press press--a" aria-hidden="true" />
+        <Image src={art("dried-flowers-a")} alt="" width={1024} height={1536} sizes="110px" className="press press--a" aria-hidden="true" />
       </section>
     </div>
   );

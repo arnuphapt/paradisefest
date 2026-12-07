@@ -1,9 +1,10 @@
 import Image from "next/image";
+import { art } from "@/lib/season";
 
 const SRC = {
-  blue: "/scrapbook/tape-blue.png",
-  yellow: "/scrapbook/tape-yellow.png",
-  pink: "/scrapbook/tape-pink.png",
+  blue: art("tape-blue"),
+  yellow: art("tape-yellow"),
+  pink: art("tape-pink"),
 } as const;
 
 /* Washi tape raster. Position with the .tape-tl / .tape-tr / .tape-tc helpers in globals.css. */
