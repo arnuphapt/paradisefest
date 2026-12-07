@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./activities.css";
+@import "./home.css";
+@import "./season-xmas.css";
 
 /* Scrapbook world, round 2: an open white ruled-notebook journal. Keepsakes are collaged cut-outs,
    torn construction-paper scraps, washi tape and rubber stamps on the page.
@@ -184,117 +186,15 @@ button, select, summary { cursor: pointer; }
 .site-nav a:nth-child(2)::after { background: var(--sun); rotate: 0.8deg; }
 .site-nav a:hover { transform: rotate(-1.5deg) translateY(-1px); }
 
-.site-footer { margin-top: 64px; padding: 22px 0 6px; border-top: 2px dashed #1d1a1755; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 0.9rem; }
-.footer-wordmark { font-family: var(--theme-font-display); font-size: 1.6rem; color: var(--ink); }
-.footer-wordmark:hover { text-decoration: underline wavy var(--tomato-ink) 2px; text-underline-offset: 6px; }
 
-/* ---------- home: the spread ---------- */
-.home-main { width: min(1400px, 100%); margin-inline: auto; padding: 0 clamp(16px, 3vw, 48px) 40px; }
-.spread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(48px, 6vw, 96px); align-items: start; }
-.page-left { position: relative; display: flex; flex-direction: column; gap: 34px; }
-.page-right { display: flex; flex-direction: column; gap: 22px; padding-top: 6px; }
-
-.hero { position: relative; padding: 4px 0 0; }
-.hero-strip { max-width: 640px; rotate: -1.2deg; margin-left: -4px; }
-.hero-strip .strip-paper { padding: 34px 40px 46px; }
-.hero h1 { font-family: var(--theme-font-display); font-weight: 400; font-size: clamp(2.1rem, 3.9vw, 3.5rem); line-height: 1.4; text-wrap: balance; }
-.hero h1 mark { color: inherit; background: linear-gradient(transparent 60%, var(--sun) 60% 94%, transparent 94%); padding-inline: 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.hero p { margin-top: 10px; max-width: 46ch; font-size: 1.05rem; line-height: 1.9; color: var(--muted); }
-.hero-burst { position: absolute; right: 18px; top: -6px; width: 58px; height: 58px; overflow: visible; }
-
-/* ---------- home: keepsakes (collaged, tilted, overlapping) ---------- */
-.keepsake {
-  --tilt: -1.4deg; --lift: 0px;
-  position: relative; display: block; min-width: 0; color: var(--ink);
-  rotate: var(--tilt); translate: 0 var(--lift); filter: var(--drop);
-  transition: rotate 380ms var(--ease), translate 380ms var(--ease), filter 380ms var(--ease);
-  animation: paste 640ms var(--ease) backwards; animation-delay: calc(var(--n, 0) * 90ms + 120ms);
-}
-.keepsake:is(:hover, :focus-visible) { rotate: 0deg; translate: 0 -8px; filter: var(--drop-lift); }
-.keepsake:focus-visible { outline: 3px solid var(--ink); outline-offset: 10px; }
-.keepsake .strip { filter: none; }
-.keepsake .stamp { --stamp-r: -4deg; }
-.keepsake h2 { font-family: var(--theme-font-display); font-weight: 400; font-size: 1.9rem; line-height: 1.4; }
-.keepsake-label p { margin-top: 2px; font-size: 0.92rem; line-height: 1.8; color: var(--muted); text-wrap: pretty; }
-.keepsake .strip-paper { padding: 18px 22px 28px; }
-.keepsake-meta { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.gift-status { font-size: 0.875rem; line-height: 1.65; color: var(--muted); }
-.gift-status--ready { color: var(--tomato-ink); font-weight: 600; }
-.keepsake .sticker { --r: -2.5deg; }
-.keepsake:is(:hover, :focus-visible) .sticker { transform: rotate(0) scale(1.05); }
 .gift-art { display: block; width: 100%; }
 .gift-art img, .gift-art svg { display: block; width: 100%; height: auto; }
 
-/* feature keepsake: stacked index cards clipped on a torn red scrap */
-.keepsake--feature { --tilt: -1deg; padding: 46px 30px 50px 26px; margin-top: 2px; }
-.keepsake--feature .keepsake-scrap { inset: 0; width: 100%; height: 100%; }
-.deck-card { position: absolute; z-index: 1; inset: 46px 30px 50px 26px; border-radius: 6px; background: var(--ruled) 0 12px, var(--paper); box-shadow: 0 1px 2px #1d1a1740; }
-.deck-card--b { rotate: -4.5deg; translate: -7px 9px; }
-.deck-card--a { rotate: 2.5deg; translate: 5px 3px; }
-.keepsake--feature .clip { left: 16px; top: 8px; width: 34px; rotate: -6deg; }
-.keepsake--feature .tape-tc { left: auto; right: 80px; top: 2px; }
-.keepsake-label--card { position: relative; z-index: 2; padding: 30px 32px 28px; border-radius: 6px; background: var(--ruled) 0 12px, var(--paper); box-shadow: 0 1px 2px #1d1a1740; }
-.keepsake--feature h2 { font-size: 2.7rem; line-height: 1.3; }
-.keepsake--feature .keepsake-label p { max-width: calc(100% - 110px); font-size: 1rem; }
-.keepsake-label--card .stamp { position: absolute; top: 16px; right: 18px; --stamp-r: 5deg; font-size: 1.05rem; }
-.keepsake-label--card .keepsake-art { position: absolute; right: 30px; top: 78px; width: 96px; rotate: 6deg; }
-.keepsake-label--card .keepsake-meta { margin-top: 16px; }
-.margin-note { position: relative; z-index: 6; align-self: flex-start; margin: 0 0 -14px 30px; padding: 0 12px; display: inline-flex; align-items: flex-end; gap: 6px; font-family: var(--theme-font-display); font-size: 1.15rem; line-height: 1.6; rotate: -3deg; background: linear-gradient(transparent 58%, var(--sun-tint) 58% 95%, transparent 95%); }
-.margin-note svg { width: 34px; height: 28px; margin-bottom: 18px; stroke-width: 2.5; }
-.margin-note--live svg { scale: 1 -1; margin: 14px 0 0; }
-.margin-note--soon { margin: 6px 0 -10px 52px; }
-
-/* ticket keepsake: green scrap, gift box popping out, white note */
-.keepsake--ticket { --tilt: 1deg; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); align-items: center; gap: 6px; padding: 24px 24px 24px 12px; margin-left: 6px; }
-.keepsake--ticket .keepsake-scrap { inset: 0; width: 100%; height: 100%; }
-.keepsake--ticket .keepsake-art { position: relative; z-index: 2; margin: -30px 0 -10px; rotate: -4deg; }
-.keepsake--ticket .keepsake-label { position: relative; z-index: 2; }
-.keepsake--ticket h2 { font-size: 1.75rem; }
-
-/* right page collage */
-.page-right > .keepsake { grid-column: span 3; margin-top: 22px; }
-.page-right > .keepsake:nth-child(n + 5):nth-child(odd) { --tilt: 1.6deg; }
-.page-right > .keepsake:nth-child(n + 5):nth-child(even) { --tilt: -1.8deg; }
-/* desktop: the two coming-soon tickets are the same tile, mirrored and staggered, slightly overlapping */
-@media (min-width: 1000px) {
-  .page-right > .keepsake { margin-top: 0; }
-  .page-right > .keepsake--valentine { margin-right: 7%; --tilt: -1.8deg; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); padding: 28px 16px 28px 28px; }
-  .page-right > .keepsake--valentine .keepsake-art { order: 2; rotate: 4deg; }
-  .page-right > .keepsake--xmas { margin-left: 7%; margin-top: -10px; --tilt: 1.8deg; }
-}
-
-/* krathong: polaroid with photo corners, note joined below */
+/* polaroid with photo corners (GiftVisual krathong fallback) */
 .polaroid { position: relative; padding: 14px 14px 2px; background: var(--grain-paper), var(--paper); }
 .polaroid::before, .polaroid::after { content: ""; position: absolute; top: 9px; width: 34px; height: 34px; background: #2a2622; z-index: 2; }
 .polaroid::before { left: 9px; clip-path: polygon(0 0, 100% 0, 0 100%); }
 .polaroid::after { right: 9px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
-.keepsake--krathong .keepsake-art { position: relative; z-index: 1; }
-.keepsake--krathong .keepsake-label { margin-top: -1px; }
-.keepsake--krathong .strip-paper { padding: 8px 24% 28px 22px; }
-.keepsake--krathong .tape-tc { left: calc(50% - 40px); top: -18px; }
-
-/* any other gift type (valentine, new types): pink scrap, doodle, note */
-.keepsake--page:not(.keepsake--krathong) .keepsake-scrap { inset: 0 4% 40% 4%; width: 92%; height: 60%; }
-.keepsake--page:not(.keepsake--krathong) .keepsake-art { position: relative; z-index: 1; padding: 22px 18% 18px; }
-.keepsake--page:not(.keepsake--krathong) .keepsake-label { position: relative; z-index: 2; }
-
-.press--left { left: -40px; bottom: 168px; width: 84px; rotate: 10deg; }
-
-/* ---------- home: help ---------- */
-.home-help { margin-top: 24px; max-width: 640px; }
-.home-invitation { align-self: center; margin-top: 24px; max-width: 420px; }
-.section-title { font-family: var(--theme-font-display); font-weight: 400; font-size: 2.1rem; line-height: 1.5; margin-bottom: 16px; padding: 0 8px; display: inline-block; background: linear-gradient(transparent 62%, var(--bubblegum) 62% 94%, transparent 94%); }
-.faq-list { position: relative; padding: 12px 28px 16px; background: var(--ruled) 0 12px, var(--grain-paper), var(--paper); border-radius: 3px 8px 4px 7px; box-shadow: var(--shadow-scrap); rotate: -0.4deg; }
-.faq-list details + details { border-top: 2px dashed #1d1a1733; }
-.faq-list summary { display: flex; justify-content: space-between; align-items: center; gap: 18px; min-height: 56px; padding: 14px 0; list-style: none; font-size: 1rem; font-weight: 600; line-height: 1.6; }
-.faq-list summary::-webkit-details-marker { display: none; }
-.faq-list summary svg { width: 18px; height: 18px; flex-shrink: 0; transition: transform 220ms var(--ease); }
-.faq-list details[open] summary svg { transform: rotate(180deg); }
-.faq-list details p { padding: 0 8px 18px 0; color: var(--muted); font-size: 0.95rem; line-height: 1.9; max-width: 68ch; }
-.home-invitation { position: relative; padding: 34px 28px 28px; background: var(--grain-paper), var(--sun-tint); border-radius: 3px 3px 12px 3px; box-shadow: var(--shadow-scrap); rotate: 2deg; }
-.home-invitation::after { content: ""; position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; background: linear-gradient(135deg, transparent 50%, #d9bf45 50%); border-radius: 0 0 12px 0; }
-.home-invitation h2 { font-family: var(--theme-font-display); font-weight: 400; font-size: 1.7rem; line-height: 1.5; }
-.home-invitation p { color: var(--ink); font-size: 0.95rem; line-height: 1.9; margin: 8px 0 20px; }
 
 /* ---------- ui: sticker button ---------- */
 .sticker {
@@ -449,7 +349,6 @@ button, select, summary { cursor: pointer; }
 @keyframes stick {
   from { opacity: 0; transform: translateY(18px) rotate(3deg) scale(0.94); }
 }
-.hero-strip { animation: paste 640ms var(--ease) backwards; }
 
 /* ---------- two-page layouts on wide screens only ---------- */
 @media (min-width: 1000px) {
@@ -465,24 +364,6 @@ button, select, summary { cursor: pointer; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 999px) {
-  .spread { display: flex; flex-direction: column; gap: 34px; max-width: 640px; margin-inline: auto; }
-  .page-left, .page-right { display: contents; }
-  .home-help, .home-invitation { margin-top: 40px; max-width: none; align-self: stretch; }
-  /* stacked order: hero, deeptalk, (live note), krathong, soon note, valentine, xmas, FAQ, sticky note */
-  .hero { order: 10; }
-  .keepsake--feature { order: 20; }
-  .margin-note--live { order: 25; }
-  .keepsake--krathong { order: 30; }
-  .margin-note--soon { order: 40; }
-  .keepsake--valentine { order: 50; }
-  .keepsake--xmas { order: 60; }
-  .home-help { order: 70; }
-  .home-invitation { order: 80; }
-  .keepsake { width: min(100%, 500px); }
-  .keepsake--feature, .keepsake--ticket { width: 100%; }
-  .page-right > .keepsake, .page-right > .keepsake:nth-child(n) { margin: 0; grid-column: auto; grid-row: auto; }
-  .keepsake--page:nth-of-type(odd) { align-self: flex-start; }
-  .keepsake--page:nth-of-type(even) { align-self: flex-end; }
   .creator-workspace { grid-template-columns: 1fr; gap: 44px; }
   .creator-preview { position: relative; grid-column: 1; grid-row: 2; top: 0; }
   .creator-settings { grid-column: 1; grid-row: 1; }
@@ -493,34 +374,6 @@ button, select, summary { cursor: pointer; }
   .site-wordmark { font-size: 1.7rem; }
   .site-nav { font-size: 1.05rem; gap: 0; }
   .site-nav a { padding-inline: 10px; }
-  .home-main { padding: 0 16px 28px 30px; }
-  .spread { gap: 30px; }
-  .hero { padding-top: 14px; }
-  .hero-strip { margin-left: 0; rotate: 0deg; filter: none; }
-  .hero-strip .strip-paper { padding: 4px 0 8px; background: none; mask: none; }
-  .hero-strip .tape-tl { display: none; }
-  .hero h1 { font-size: clamp(2.3rem, 11vw, 3rem); }
-  .hero p { font-size: 1rem; }
-  .hero-burst { right: 0; top: -4px; width: 44px; height: 44px; }
-  .keepsake--feature { padding: 26px 18px 30px 16px; }
-  .deck-card { inset: 26px 18px 30px 16px; }
-  .keepsake-label--card { padding: 26px 20px 22px; }
-  .keepsake--feature h2 { font-size: 2.2rem; }
-  .keepsake--feature .keepsake-label p { max-width: 100%; }
-  .keepsake-label--card .keepsake-art { position: relative; right: auto; top: auto; width: 76px; margin: 10px 0 0 auto; }
-  .keepsake-label--card .keepsake-meta { margin-top: 10px; }
-  .keepsake--feature .tape-tc { right: 40px; }
-  .margin-note { margin-left: 6px; }
-  .keepsake--ticket { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.7fr); padding: 20px 16px 20px 6px; }
-  .keepsake--ticket h2 { font-size: 1.5rem; }
-  .keepsake--ticket .keepsake-label p { font-size: 0.875rem; }
-  .keepsake + .keepsake { margin-top: -6px; }
-  .keepsake .tape-tr { right: -8px; }
-  .keepsake .tape-tl { left: -8px; }
-  .home-help { margin-top: 36px; }
-  .section-title { font-size: 1.8rem; }
-  .faq-list { padding-inline: 18px; }
-  .site-footer { margin-top: 48px; flex-wrap: wrap; }
   .editor-main { padding: 6px 16px 48px 30px; }
   .editor-title-tail { display: block; }
   .editor-steps { gap: 12px 18px; font-size: 0.875rem; }
