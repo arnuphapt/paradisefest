@@ -61,7 +61,7 @@ test("xmas globe payload validates, rejects bad fields, other modes and cross-mo
   const bad = [{ scene: "moon" }, { base: "red" }, { snow: "pink" }, { text: "x".repeat(41) }, { text: 5 }, { wrap: { ...globe.wrap, paper: "lace" } }, { wrap: { ...globe.wrap, ribbon: "#12" } }, { wrap: { ...globe.wrap, bow: "wire" } }, { wrap: null }];
   for (const patch of bad) assert.equal(parseActivityPayload("xmas", { ...ok, globe: { ...globe, ...patch } }), null, JSON.stringify(patch));
   assert.equal(parseActivityPayload("xmas", { ...ok, globe: undefined }), null);
-  for (const mode of ["tree", "booth", undefined, "other"]) assert.equal(parseActivityPayload("xmas", { ...ok, mode }), null, String(mode));
+  for (const mode of ["booth", undefined, "other"]) assert.equal(parseActivityPayload("xmas", { ...ok, mode }), null, String(mode));
   for (const extra of [{ tree: {} }, { xmasBooth: {} }, { photos: [] }, { questionIds: ["weekend"] }, { cake: {} }]) assert.equal(parseActivityPayload("xmas", { ...ok, ...extra }), null);
   requests = []; rpcResult = { data: "xmas-slug", error: null };
   const data = form("xmas"); data.set("payload", JSON.stringify(ok));
@@ -70,6 +70,24 @@ test("xmas globe payload validates, rejects bad fields, other modes and cross-mo
   requests = []; const empty = form("xmas"); empty.set("payload", JSON.stringify(initialActivity("xmas")));
   assert.equal((await createActivityGift({ status: "idle" }, empty)).status, "error"); assert.equal(requests.length, 0);
 });
+test("xmas tree payload validates, round-trips, and rejects invalid/cross-mode fields", () => {
+  const { DEFAULT_TREE } = require("../lib/activities.ts");
+  const jpeg = "data:image/jpeg;base64,/9j/4AAQ";
+  const ok = { ...initialActivity("xmas"), mode: "tree", tree: { ...DEFAULT_TREE, presents: [jpeg, jpeg, jpeg] } };
+  const parsed = parseActivityPayload("xmas", ok);
+  assert.deepEqual(parsed.tree, ok.tree);
+  assert.deepEqual(parseActivityPayload("xmas", JSON.parse(JSON.stringify(parsed))), parsed);
+  assert.deepEqual(parseActivityPayload("xmas", { ...ok, tree: { baubles: [{ color: "gold", text: "  สวัสดี  " }], presents: [] } }).tree, { baubles: [{ color: "gold", text: "สวัสดี" }], presents: [] });
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles: [{ color: "purple", text: "hi" }], presents: [] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles: [{ color: "red", text: "   " }], presents: [] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles: [{ color: "red", text: "x".repeat(81) }], presents: [] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles: [], presents: [] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles: Array.from({ length: 15 }, () => ({ color: "red", text: "ok" })), presents: [] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { ...DEFAULT_TREE, presents: [jpeg, jpeg, jpeg, jpeg] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { ...DEFAULT_TREE, presents: ["data:image/png;base64,AAAA"] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { ...DEFAULT_TREE, presents: [jpeg + "A".repeat(120_000)] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, globe }), null);
+});
 test("xmas globe text boundary: 40 chars ok, empty/blank omitted, uppercase hex accepted, no photo field leaks", () => {
   const globe = { scene: "forest", base: "#ABCDEF", snow: "white", wrap: { paper: "pine", ribbon: "#00FF00", bow: "twine" } };
   const ok = { ...initialActivity("xmas"), mode: "globe" };
@@ -77,4 +95,47 @@ test("xmas globe text boundary: 40 chars ok, empty/blank omitted, uppercase hex 
   for (const blank of ["", "   "]) assert.equal("text" in parseActivityPayload("xmas", { ...ok, globe: { ...globe, text: blank } }).globe, false, JSON.stringify(blank));
   assert.equal(parseActivityPayload("xmas", { ...ok, globe: { ...globe, photo: "data:image/png;base64,AAAA" } }).globe.photo, undefined);
   assert.equal(parseActivityPayload("xmas", { ...ok, globe: { ...globe, text: "x".repeat(41) } }), null);
+});
+test("facingBaubleIndex visits every bauble 1..14 over a full rotation and matches focus angle", () => {
+  const { facingBaubleIndex, treeBaubleAngle } = require("../lib/activities.ts");
+  for (const n of [8, 10, 12, 14]) {
+    const seen = new Set();
+    for (let step = 0; step < 360; step++) {
+      seen.add(facingBaubleIndex(n, (step * Math.PI * 2) / 360));
+    }
+    assert.equal(seen.size, n, `expected all ${n} baubles to face front`);
+    for (let i = 0; i < n; i++) {
+      assert.equal(facingBaubleIndex(n, Math.PI / 2 - treeBaubleAngle(i, n)), i);
+    }
+  }
+});test("xmas tree boundaries: 14 baubles x 80 chars and 3 photos of exactly 120k pass; one over is rejected; malformed shapes rejected; unknown tree keys dropped", () => {
+  const head = "data:image/jpeg;base64,", exact = head + "A".repeat(120_000 - head.length);
+  const ok = { ...initialActivity("xmas"), mode: "tree" };
+  const baubles = Array.from({ length: 14 }, (_, i) => ({ color: ["red", "silver", "lilac"][i % 3], text: "ก".repeat(80) }));
+  const full = parseActivityPayload("xmas", { ...ok, tree: { baubles, presents: [exact, exact, exact] } });
+  assert.equal(full.tree.baubles.length, 14); assert.equal(full.tree.presents.length, 3); assert.equal(full.tree.presents[0].length, 120_000);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles, presents: [exact + "A"] } }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles: baubles.map((b, i) => (i === 13 ? { ...b, text: b.text + "ก" } : b)), presents: [] } }), null);
+  const one = [{ color: "red", text: "hi" }];
+  for (const bad of [undefined, null, "x", {}, [head], [head + "A B"], [head + "A=="  + "A"], [123], [null], ["data:image/jpeg;base64,AAAA\n"]]) assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles: one, presents: bad } }), null, JSON.stringify(bad));
+  for (const bad of [undefined, null, "x", {}, [null], [{ color: "red" }], [{ text: "hi" }], [{ color: "red", text: 5 }], [{ color: "RED", text: "hi" }]]) assert.equal(parseActivityPayload("xmas", { ...ok, tree: { baubles: bad, presents: [] } }), null, JSON.stringify(bad));
+  for (const tree of [undefined, null, [], "x"]) assert.equal(parseActivityPayload("xmas", { ...ok, tree }), null, JSON.stringify(tree));
+  assert.deepEqual(parseActivityPayload("xmas", { ...ok, tree: { baubles: one, presents: [], note: "x", extra: 1 } }).tree, { baubles: one, presents: [] });
+});
+test("server action stores a maximum-size tree gift and rejects an over-limit tree before the database", async () => {
+  const head = "data:image/jpeg;base64,", exact = head + "A".repeat(120_000 - head.length);
+  const tree = { baubles: Array.from({ length: 14 }, () => ({ color: "gold", text: "ก".repeat(80) })), presents: [exact, exact, exact] };
+  const payload = { ...initialActivity("xmas"), recipient: "น้องบี", mode: "tree", tree };
+  assert.ok(JSON.stringify(payload).length < 600_000);
+  requests = []; tags = []; rpcResult = { data: "tree-slug", error: null };
+  const data = form(); data.set("payload", JSON.stringify(payload));
+  const result = await createActivityGift({ status: "idle" }, data);
+  assert.equal(result.status, "success"); assert.equal(requests.length, 1);
+  assert.equal(requests[0][1].p_type, "xmas"); assert.equal(requests[0][1].p_payload.mode, "tree"); assert.deepEqual(requests[0][1].p_payload.tree, tree);
+  requests = [];
+  for (const bad of [{ ...tree, presents: [exact, exact, exact, exact] }, { ...tree, baubles: [...tree.baubles, tree.baubles[0]] }, { ...tree, baubles: [] }]) {
+    const d = form(); d.set("payload", JSON.stringify({ ...payload, tree: bad }));
+    assert.equal((await createActivityGift({ status: "idle" }, d)).status, "error");
+  }
+  assert.equal(requests.length, 0);
 });

@@ -2,9 +2,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { KeepsakeReveal, XmasUnbox } from "./keepsake";
 import { Button } from "@/components/ui/button";
-import { type ActivityPayload, type ActivityType } from "@/lib/activities";
+import { DEFAULT_TREE, type ActivityPayload, type ActivityType } from "@/lib/activities";
 import type { ActivityGift } from "@/lib/gifts";
 import { ModelStage } from "./model-stage";
+import { XmasTree } from "./xmas-tree";
 export function ActivityPresentation({ type, payload, title, message, sender, slug }: { type: ActivityType; payload: ActivityPayload; title: string; message: string; sender: string; slug?: string }) {
   const [shakeCount, setShakeCount] = useState(0);
   const [replay, setReplay] = useState(false);
@@ -50,6 +51,7 @@ export function ActivityPresentation({ type, payload, title, message, sender, sl
         {canMotion && !motionOn ? <Button onClick={() => { void enablePhoneShake(); }} variant="ghost">เขย่าด้วยมือถือ</Button> : null}
       </div>
     </> : null}
+    {type === "xmas" && payload.mode === "tree" ? <XmasTree tree={payload.tree ?? DEFAULT_TREE} message={message} sender={sender} recipient={payload.recipient} /> : null}
     <div className="gift-note activity-gift-note"><p className="activity-handwritten">ถึง {payload.recipient || "คนสำคัญ"}</p><h2>{title}</h2>{message ? <p className="activity-note-message">{message}</p> : !slug ? <p className="activity-help">ข้อความของคุณจะอยู่ตรงนี้</p> : null}<p className="gift-note-from">จาก {sender || "คุณ"}</p></div>
   </div>;
 }

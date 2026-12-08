@@ -45,6 +45,31 @@ try{
  await mp.goto(base);await mp.locator('.mount').first().waitFor();await screen(mp,'home-mobile');
  for(const type of features){await mp.goto(base+'/create/'+type);await mp.locator('.activity-step-nav').waitFor();if(type==='xmas')await mp.click('input[name="xmas-mode"][value="globe"]');await settled(mp,type);assert(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await mp.locator('.activity-preview-toggle').click();assert(await mp.locator('.activity-gift-note').isVisible());await screen(mp,type+'-mobile');checks.push(type+': mobile no horizontal overflow');}
  await mp.goto(base+'/create/xmas');await settled(mp,'xmas');await mp.locator('.activity-step-actions button').last().click();await mp.locator('.activity-note-fields input').nth(0).fill('คนที่คิดถึง');await mp.locator('.activity-note-fields input').nth(1).fill('สุขสันต์วันเกิด');await mp.locator('.activity-note-fields textarea').fill('ขอให้มีความสุขในทุกวัน');await mp.locator('input[autocomplete="given-name"]').fill('ผู้ส่งทดสอบ');await mp.locator('.activity-step-actions button').last().click();assert((await mp.locator('.activity-gift-note').innerText()).includes('ขอให้มีความสุขในทุกวัน'));await screen(mp,'xmas-mobile-note-before-send');
+ {
+  await page.goto(base+'/create/xmas');await page.locator('.activity-step-nav').waitFor();
+  await page.click('input[name="xmas-mode"][value="tree"]');
+  await page.locator('.xt--contained').waitFor({timeout:15000});
+  await page.locator('.activity-step-actions button').last().click();
+  await page.locator('input[autocomplete="given-name"]').fill('ผู้ส่งทดสอบ');
+  await page.locator('.activity-note-fields textarea').fill('ขอให้เป็นคริสต์มาสที่อบอุ่น');
+  await page.locator('.activity-step-actions button').last().click();
+  await page.getByRole('button',{name:'สร้างลิงก์ของขวัญ',exact:true}).click();
+  const treeLink=page.locator('.activity-created > a');await treeLink.waitFor({timeout:20000});
+  const treeUrl=await treeLink.getAttribute('href');assert(treeUrl&&treeUrl.startsWith('/g/qa-created-'));
+  for(const [w,h] of [[1440,900],[1024,768],[390,844]]){
+   const tc=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'});
+   const tp=await tc.newPage();tp.on('pageerror',e=>errors.push(e.message));
+   await tp.goto(base+treeUrl);await tp.locator('.xt--full').waitFor({timeout:15000});
+   await tp.locator('.xt-star').waitFor();
+   assert(await tp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight),`tree overflow/scroll ${w}x${h}`);
+   await tp.locator('.xt-facing-btn').click();
+   await tp.locator('.xt-dialog[open]').waitFor();
+   await tp.locator('.xt-close').click();
+   await tc.close();
+  }
+  checks.push('xmas-tree: create, share, full-screen reveal, star, bauble dialog, no scroll/overflow at 1440/1024/390');
+  console.log('CHECK '+checks.at(-1));
+ }
  assert.deepEqual(errors,[]);
  await fs.writeFile(path.join(out,'checks.json'),JSON.stringify({backend:'in-memory RPC fixtures; live database untouched',checks,pageErrors:errors},null,2));console.log(JSON.stringify({checks:checks.length,pageErrors:errors.length,liveDatabaseWrites:0}));
 }finally{await browser.close();}

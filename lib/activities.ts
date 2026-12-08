@@ -7,6 +7,41 @@ export const GLOBE_PAPERS = ["tartan", "snowflake", "kraft", "pine"] as const;
 export const GLOBE_BOWS = ["satin", "twine"] as const;
 export interface Globe { scene: typeof GLOBE_SCENES[number]; base: string; snow: "white" | "gold"; text?: string; wrap: { paper: typeof GLOBE_PAPERS[number]; ribbon: string; bow: typeof GLOBE_BOWS[number] } }
 export const DEFAULT_GLOBE: Globe = { scene: "cabin", base: "#8a2b2b", snow: "white", wrap: { paper: "tartan", ribbon: "#d9434f", bow: "satin" } };
+export const TREE_BAUBLE_COLORS = [
+  { id: "red", label: "แดง", main: "#e8412c", rim: "#7d1408" },
+  { id: "blue", label: "น้ำเงิน", main: "#2d5bff", rim: "#0f236e" },
+  { id: "gold", label: "ทอง", main: "#f5c451", rim: "#8c5a08" },
+  { id: "mint", label: "มินต์", main: "#3fd18a", rim: "#0d5a32" },
+  { id: "pink", label: "ชมพู", main: "#ff8fc8", rim: "#9c2a63" },
+  { id: "berry", label: "เบอร์รี", main: "#b3122e", rim: "#4a0410" },
+  { id: "cream", label: "ครีม", main: "#f6efe2", rim: "#a89a80" },
+  { id: "sky", label: "ฟ้า", main: "#8fd0ff", rim: "#1d5c94" },
+  { id: "orange", label: "ส้ม", main: "#ff6a1f", rim: "#8a2a00" },
+  { id: "lilac", label: "ไลแลค", main: "#c8b6ff", rim: "#4d2fa0" },
+  { id: "green", label: "เขียว", main: "#2f8f4e", rim: "#0b3d1e" },
+  { id: "silver", label: "เงิน", main: "#ffffff", rim: "#9aa7b4" },
+] as const;
+export const treeBaubleS = (i: number, n: number) => (n === 1 ? 0.5 : 0.14 + (0.72 * i) / (n - 1));
+export const treeBaubleAngle = (i: number, n: number) => treeBaubleS(i, n) * 3.1 * Math.PI * 2;
+export function facingBaubleIndex(n: number, rot: number): number {
+  let bestIdx = 0, bestSin = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const s = Math.sin(treeBaubleAngle(i, n) + rot);
+    if (s > bestSin) { bestSin = s; bestIdx = i; }
+  }
+  return bestIdx;
+}
+export type TreeBaubleColorId = typeof TREE_BAUBLE_COLORS[number]["id"];
+export interface TreeBauble { color: TreeBaubleColorId; text: string }
+export interface Tree { baubles: TreeBauble[]; presents: string[] }
+export const DEFAULT_TREE: Tree = {
+  baubles: [
+    { color: "red", text: "ขอให้คริสต์มาสนี้อบอุ่นหัวใจ" },
+    { color: "gold", text: "ขอบคุณที่อยู่ด้วยกันมาทั้งปีนะ" },
+    { color: "green", text: "ขอให้มีรอยยิ้มในทุก ๆ วัน" },
+  ],
+  presents: [],
+};
 export interface ActivityPayload {
   version: 1;
   recipient: string;
@@ -17,25 +52,40 @@ export interface ActivityPayload {
   stickers?: { group: string; index: number; x: number; y: number }[];
   mode?: "tree" | "booth" | "globe";
   globe?: Globe;
+  tree?: Tree;
 }
 const object = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown, max: number) => typeof v === "string" && v.length <= max ? v.trim() : null;
 const hex = (v: unknown): v is string => typeof v === "string" && /^#[\da-f]{6}$/i.test(v);
+const photo = (v: unknown): v is string => typeof v === "string" && v.length <= 120_000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
 
 export function parseActivityPayload(type: ActivityType, raw: unknown): ActivityPayload | null {
   if (!object(raw) || raw.version !== 1) return null;
   const recipient = text(raw.recipient, 60); if (recipient === null) return null;
   const base: ActivityPayload = { version: 1, recipient };
   if (type === "xmas") {
-    // tree and booth modes are rejected until their tickets land
-    if (raw.mode !== "globe" || Object.keys(raw).some(k => !["version", "recipient", "mode", "globe"].includes(k))) return null;
-    const g = raw.globe;
-    if (!object(g) || !(GLOBE_SCENES as readonly unknown[]).includes(g.scene) || !hex(g.base) || (g.snow !== "white" && g.snow !== "gold") || !object(g.wrap)) return null;
-    const w = g.wrap;
-    if (!(GLOBE_PAPERS as readonly unknown[]).includes(w.paper) || !hex(w.ribbon) || !(GLOBE_BOWS as readonly unknown[]).includes(w.bow)) return null;
-    const note = g.text === undefined ? undefined : text(g.text, 40); if (note === null) return null;
-    base.mode = "globe";
-    base.globe = { scene: g.scene as Globe["scene"], base: g.base, snow: g.snow, ...(note ? { text: note } : {}), wrap: { paper: w.paper as Globe["wrap"]["paper"], ribbon: w.ribbon, bow: w.bow as Globe["wrap"]["bow"] } };
+    if (raw.mode === "globe") {
+      if (Object.keys(raw).some(k => !["version", "recipient", "mode", "globe"].includes(k))) return null;
+      const g = raw.globe;
+      if (!object(g) || !(GLOBE_SCENES as readonly unknown[]).includes(g.scene) || !hex(g.base) || (g.snow !== "white" && g.snow !== "gold") || !object(g.wrap)) return null;
+      const w = g.wrap;
+      if (!(GLOBE_PAPERS as readonly unknown[]).includes(w.paper) || !hex(w.ribbon) || !(GLOBE_BOWS as readonly unknown[]).includes(w.bow)) return null;
+      const note = g.text === undefined ? undefined : text(g.text, 40); if (note === null) return null;
+      base.mode = "globe";
+      base.globe = { scene: g.scene as Globe["scene"], base: g.base, snow: g.snow, ...(note ? { text: note } : {}), wrap: { paper: w.paper as Globe["wrap"]["paper"], ribbon: w.ribbon, bow: w.bow as Globe["wrap"]["bow"] } };
+    } else if (raw.mode === "tree") {
+      if (Object.keys(raw).some(k => !["version", "recipient", "mode", "tree"].includes(k))) return null;
+      const t = raw.tree;
+      if (!object(t) || !Array.isArray(t.baubles) || t.baubles.length < 1 || t.baubles.length > 14 || !Array.isArray(t.presents) || t.presents.length > 3 || !t.presents.every(photo)) return null;
+      const baubles: TreeBauble[] = [];
+      for (const b of t.baubles) {
+        if (!object(b) || !TREE_BAUBLE_COLORS.some(c => c.id === b.color)) return null;
+        const msg = text(b.text, 80); if (!msg) return null;
+        baubles.push({ color: b.color as TreeBaubleColorId, text: msg });
+      }
+      base.mode = "tree";
+      base.tree = { baubles, presents: [...t.presents] };
+    } else return null;
   } else return null;
   return base;
 }

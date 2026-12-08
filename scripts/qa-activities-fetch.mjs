@@ -5,8 +5,12 @@ const gifts = new Map();
 const records = {
   krathong: { v: 1, base: "banana", items: [], showWish: false },
   xmas: { mode: "globe", globe: { scene: "cabin", base: "#8a2b2b", snow: "white", text: "สุขสันต์วันคริสต์มาส", wrap: { paper: "tartan", ribbon: "#d9434f", bow: "satin" } } },
+  "xmas-tree": { mode: "tree", tree: { baubles: [{ color: "red", text: "ขอให้คริสต์มาสนี้อบอุ่นหัวใจ" }, { color: "gold", text: "ขอบคุณที่อยู่ด้วยกันมาทั้งปีนะ" }, { color: "green", text: "ขอให้มีรอยยิ้มในทุก ๆ วัน" }], presents: [] } },
 };
-for (const [type, payload] of Object.entries(records)) gifts.set(`qa-${type}`, { id: `qa-id-${type}`, slug: `qa-${type}`, type, payload: { version: 1, recipient: "คนสำคัญ", ...payload }, title: "ของขวัญที่ตั้งใจทำให้", message: "ขอบคุณที่ทำให้วันธรรมดาของเรามีความหมาย", sender_name: "ผู้ส่งทดสอบ", created_at: "2026-12-02T00:00:00.000Z", opened_at: null });
+for (const [key, payload] of Object.entries(records)) {
+  const type = key === "xmas-tree" ? "xmas" : key;
+  gifts.set(`qa-${key}`, { id: `qa-id-${key}`, slug: `qa-${key}`, type, payload: { version: 1, recipient: "คนสำคัญ", ...payload }, title: "ของขวัญที่ตั้งใจทำให้", message: "ขอบคุณที่ทำให้วันธรรมดาของเรามีความหมาย", sender_name: "ผู้ส่งทดสอบ", created_at: "2026-12-02T00:00:00.000Z", opened_at: null });
+}
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
   if (!url.pathname.startsWith("/rest/v1/rpc/")) return original(input, init);
