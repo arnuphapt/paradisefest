@@ -70,6 +70,38 @@ try{
   checks.push('xmas-tree: create, share, full-screen reveal, star, bauble dialog, no scroll/overflow at 1440/1024/390');
   console.log('CHECK '+checks.at(-1));
  }
+ {
+  const png1x1=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
+  await page.goto(base+'/create/xmas');await page.locator('.activity-step-nav').waitFor();
+  await page.click('input[name="xmas-mode"][value="booth"]');
+  await page.locator('.xmas-booth-slot').first().waitFor();
+  for(let i=0;i<4;i++){
+   await page.locator('.xmas-booth-slot input[type="file"]').nth(i).setInputFiles({name:`shot-${i+1}.png`,mimeType:'image/png',buffer:png1x1});
+   await page.locator(`.xmas-booth-slot img[alt="ภาพที่ ${i+1}"]`).waitFor({timeout:10000});
+  }
+  await page.click('input[name="xmas-filter"][value="warm"]');
+  await page.locator('.sticker-library button').first().click();
+  await page.locator('.activity-step-actions button').last().click();
+  await page.locator('input[autocomplete="given-name"]').fill('ผู้ส่งทดสอบ');
+  await page.locator('.activity-step-actions button').last().click();
+  await page.getByRole('button',{name:'สร้างลิงก์ของขวัญ',exact:true}).click();
+  const boothLink=page.locator('.activity-created > a');await boothLink.waitFor({timeout:20000});
+  const boothUrl=await boothLink.getAttribute('href');assert(boothUrl&&boothUrl.startsWith('/g/qa-created-'));
+  for(const [w,h] of [[1440,900],[768,1000],[390,844]]){
+   const bc=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'});
+   const bp=await bc.newPage();bp.on('pageerror',e=>errors.push(e.message));
+   await bp.goto(base+boothUrl);
+   await bp.locator('.xmas-booth-printer').waitFor({timeout:15000});
+   const canvasBox=await bp.locator('.photo-strip-stage canvas').boundingBox();
+   assert(canvasBox&&canvasBox.width>0&&canvasBox.height>0,`booth canvas empty ${w}x${h}`);
+   const dlBtn=bp.getByRole('button',{name:'บันทึกรูปแถบ (PNG)',exact:true});
+   assert(await dlBtn.isVisible()&&await dlBtn.isEnabled(),`booth download button unavailable ${w}x${h}`);
+   assert(await bp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`booth overflow ${w}x${h}`);
+   await bc.close();
+  }
+  checks.push('xmas-booth: upload 4 photos, create, share, recipient strip canvas + download + no overflow at 1440/768/390');
+  console.log('CHECK '+checks.at(-1));
+ }
  assert.deepEqual(errors,[]);
  await fs.writeFile(path.join(out,'checks.json'),JSON.stringify({backend:'in-memory RPC fixtures; live database untouched',checks,pageErrors:errors},null,2));console.log(JSON.stringify({checks:checks.length,pageErrors:errors.length,liveDatabaseWrites:0}));
 }finally{await browser.close();}

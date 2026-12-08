@@ -38,7 +38,7 @@ const labels: Record<FeatureType, { title: string; action: string; pitch: string
 const XMAS_MODES = [
   { id: "globe", label: "กล่องของขวัญ + ลูกแก้วหิมะ", img: "/scrapbook/xmas/options/globe.png", live: true },
   { id: "tree", label: "ต้นคริสต์มาส", img: "/scrapbook/xmas/options/tree.png", live: true },
-  { id: "booth", label: "บูธคริสต์มาส", img: "/scrapbook/xmas/options/booth.png", live: false },
+  { id: "booth", label: "บูธคริสต์มาส", img: "/scrapbook/xmas/options/booth.png", live: true },
 ] as const;
 
 // Catalogue photos in /public/scrapbook/gifts/<type>.png (1536x1024). z = zoom inside the mount so the subject fills the frame, o = zoom origin (the subject centre).

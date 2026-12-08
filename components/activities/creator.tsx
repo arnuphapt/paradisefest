@@ -25,6 +25,7 @@ export function ActivityCreator({ type }: { type: ActivityType }) {
   const ready = parseActivityPayload(type, payload) !== null;
   let notReadyMessage = "กลับไปเลือกแบบของขวัญก่อนนะ";
   if (payload.mode === "tree") notReadyMessage = "กลับไปเพิ่มข้อความบนลูกบอลให้ครบก่อนนะ";
+  else if (payload.mode === "booth") notReadyMessage = "กลับไปเพิ่มรูปให้ครบ 4 ภาพก่อนนะ";
   else if (payload.mode === "globe") notReadyMessage = "เลือกกล่องของขวัญ + ลูกแก้วหิมะ แล้วกรอกให้ครบก่อนนะ";
   const created = state.status === "success" && state.slug !== dismissed ? state : null;
   const [previewOpen, setPreviewOpen] = useState<boolean | null>(null);

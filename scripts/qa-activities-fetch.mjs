@@ -2,13 +2,15 @@
 if (process.env.PARADISEFEST_QA_FIXTURES !== "1") throw new Error("QA fixtures require an explicit opt-in");
 const original = globalThis.fetch;
 const gifts = new Map();
+const qaPhoto = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
 const records = {
   krathong: { v: 1, base: "banana", items: [], showWish: false },
   xmas: { mode: "globe", globe: { scene: "cabin", base: "#8a2b2b", snow: "white", text: "สุขสันต์วันคริสต์มาส", wrap: { paper: "tartan", ribbon: "#d9434f", bow: "satin" } } },
   "xmas-tree": { mode: "tree", tree: { baubles: [{ color: "red", text: "ขอให้คริสต์มาสนี้อบอุ่นหัวใจ" }, { color: "gold", text: "ขอบคุณที่อยู่ด้วยกันมาทั้งปีนะ" }, { color: "green", text: "ขอให้มีรอยยิ้มในทุก ๆ วัน" }], presents: [] } },
+  "xmas-booth": { mode: "booth", xmasBooth: { frame: "1", photos: [qaPhoto, qaPhoto, qaPhoto, qaPhoto], filter: "warm", stickers: [{ group: "xmas", index: 1, x: 0.5, y: 0.15 }] } },
 };
 for (const [key, payload] of Object.entries(records)) {
-  const type = key === "xmas-tree" ? "xmas" : key;
+  const type = key.startsWith("xmas") ? "xmas" : key;
   gifts.set(`qa-${key}`, { id: `qa-id-${key}`, slug: `qa-${key}`, type, payload: { version: 1, recipient: "คนสำคัญ", ...payload }, title: "ของขวัญที่ตั้งใจทำให้", message: "ขอบคุณที่ทำให้วันธรรมดาของเรามีความหมาย", sender_name: "ผู้ส่งทดสอบ", created_at: "2026-12-02T00:00:00.000Z", opened_at: null });
 }
 globalThis.fetch = async (input, init) => {

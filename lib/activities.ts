@@ -1,3 +1,30 @@
+import xmasFrames from "@/content/activities/xmas-frames.json";
+import stickerGroups from "@/content/activities/stickerGroups.json";
+export const STICKER_GROUP_SIZE = 12;
+const STICKER_GROUP_KEYS = new Set(stickerGroups.map(g => g.k));
+export const XMAS_STICKER_LABELS = [
+  "หมวกซานต้า",
+  "เขากวางเรนเดียร์",
+  "จมูกแดง",
+  "ลูกกวาดไม้เท้า",
+  "ขนมปังขิง",
+  "ตุ๊กตาหิมะ",
+  "กล่องของขวัญ",
+  "มิสเซิลโท",
+  "กระดิ่ง",
+  "ดาวทอง",
+  "ถุงมือ",
+  "โกโก้ร้อน",
+] as const;
+export const stickerUrl = (group: string, index: number) =>
+  group === "xmas"
+    ? `/scrapbook/xmas/booth/sticker-${String(index).padStart(2, "0")}.png`
+    : `/gift-assets/photobooth/assets/images/booth-props/${group}${String(index).padStart(2, "0")}.webp`;
+export const stickerLabel = (group: string, index: number) => {
+  if (group === "xmas") return XMAS_STICKER_LABELS[index - 1] ?? `สติกเกอร์ ${index}`;
+  const g = stickerGroups.find(item => item.k === group);
+  return `${g?.th ?? group} ${index}`;
+};
 export const ACTIVITY_TYPES = ["xmas"] as const;
 export type ActivityType = typeof ACTIVITY_TYPES[number];
 export const isActivityType = (value: string): value is ActivityType => (ACTIVITY_TYPES as readonly string[]).includes(value);
@@ -42,6 +69,8 @@ export const DEFAULT_TREE: Tree = {
   ],
   presents: [],
 };
+export interface XmasBooth { frame: string; photos: string[]; filter: "none" | "mono" | "warm"; stickers: { group: string; index: number; x: number; y: number }[] }
+export const DEFAULT_BOOTH: XmasBooth = { frame: xmasFrames[0].id, photos: [], filter: "none", stickers: [] };
 export interface ActivityPayload {
   version: 1;
   recipient: string;
@@ -53,6 +82,7 @@ export interface ActivityPayload {
   mode?: "tree" | "booth" | "globe";
   globe?: Globe;
   tree?: Tree;
+  xmasBooth?: XmasBooth;
 }
 const object = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown, max: number) => typeof v === "string" && v.length <= max ? v.trim() : null;
@@ -85,6 +115,20 @@ export function parseActivityPayload(type: ActivityType, raw: unknown): Activity
       }
       base.mode = "tree";
       base.tree = { baubles, presents: [...t.presents] };
+    } else if (raw.mode === "booth") {
+      if (Object.keys(raw).some(k => !["version", "recipient", "mode", "xmasBooth"].includes(k))) return null;
+      const b = raw.xmasBooth;
+      if (!object(b) || !xmasFrames.some(f => f.id === b.frame) || !Array.isArray(b.photos) || b.photos.length !== 4 || !b.photos.every(photo)) return null;
+      if (b.filter !== "none" && b.filter !== "mono" && b.filter !== "warm") return null;
+      if (!Array.isArray(b.stickers) || b.stickers.length > 12) return null;
+      const stickers: XmasBooth["stickers"] = [];
+      for (const s of b.stickers) {
+        if (!object(s) || typeof s.group !== "string" || !STICKER_GROUP_KEYS.has(s.group) || !Number.isInteger(s.index) || (s.index as number) < 1 || (s.index as number) > STICKER_GROUP_SIZE) return null;
+        if (typeof s.x !== "number" || typeof s.y !== "number" || !(s.x >= 0 && s.x <= 1) || !(s.y >= 0 && s.y <= 1)) return null;
+        stickers.push({ group: s.group, index: s.index as number, x: s.x, y: s.y });
+      }
+      base.mode = "booth";
+      base.xmasBooth = { frame: b.frame as string, photos: [...b.photos], filter: b.filter, stickers };
     } else return null;
   } else return null;
   return base;

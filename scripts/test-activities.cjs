@@ -139,3 +139,40 @@ test("server action stores a maximum-size tree gift and rejects an over-limit tr
   }
   assert.equal(requests.length, 0);
 });
+test("xmas booth payload: valid, each invalid field, cross-mode, photo counts, max size passes and over fails", async () => {
+  const head = "data:image/jpeg;base64,", exact = head + "A".repeat(120_000 - head.length);
+  const sticker = { group: "xmas", index: 12, x: 0, y: 1 };
+  const booth = { frame: "1", photos: [exact, exact, exact, exact], filter: "warm", stickers: Array.from({ length: 12 }, () => sticker) };
+  const ok = { ...initialActivity("xmas"), recipient: "น้องบี", mode: "booth", xmasBooth: booth };
+  assert.deepEqual(parseActivityPayload("xmas", ok).xmasBooth, booth);
+  assert.deepEqual(parseActivityPayload("xmas", JSON.parse(JSON.stringify(ok))), parseActivityPayload("xmas", ok));
+  const bad = [{ frame: "9" }, { frame: 1 }, { photos: booth.photos.slice(0, 3) }, { photos: [...booth.photos, exact] }, { photos: [exact, exact, exact, exact + "A"] }, { photos: [exact, exact, exact, "data:image/png;base64,AAAA"] }, { filter: "sepia" }, { stickers: undefined }, { stickers: [...booth.stickers, sticker] }, { stickers: [{ ...sticker, x: 1.1 }] }, { stickers: [{ ...sticker, y: -0.1 }] }, { stickers: [{ ...sticker, index: 0 }] }, { stickers: [{ ...sticker, index: 13 }] }, { stickers: [{ ...sticker, index: 1.5 }] }, { stickers: [{ ...sticker, group: "../x" }] }, { stickers: [{ ...sticker, group: "zzz" }] }, { stickers: [{ ...sticker, x: "0" }] }];
+  for (const patch of bad) assert.equal(parseActivityPayload("xmas", { ...ok, xmasBooth: { ...booth, ...patch } }), null, JSON.stringify(patch).slice(0, 80));
+  assert.deepEqual(parseActivityPayload("xmas", { ...ok, xmasBooth: { ...booth, stickers: [{ group: "j", index: 1, x: 0.5, y: 0.5 }] } }).xmasBooth.stickers, [{ group: "j", index: 1, x: 0.5, y: 0.5 }]);
+  for (const extra of [{ globe }, { tree: {} }, { photos: [] }]) assert.equal(parseActivityPayload("xmas", { ...ok, ...extra }), null);
+  assert.equal(parseActivityPayload("xmas", { ...ok, xmasBooth: undefined }), null);
+  assert.equal(parseActivityPayload("xmas", { ...validXmas, xmasBooth: booth }), null);
+  assert.ok(JSON.stringify(ok).length < 600_000);
+  requests = []; rpcResult = { data: "booth-slug", error: null };
+  const data = form(); data.set("payload", JSON.stringify(ok));
+  assert.equal((await createActivityGift({ status: "idle" }, data)).status, "success"); assert.equal(requests[0][1].p_payload.mode, "booth");
+  requests = []; const over = form(); over.set("payload", JSON.stringify({ ...ok, xmasBooth: { ...booth, photos: [exact, exact, exact, exact + "A"] } }));
+  assert.equal((await createActivityGift({ status: "idle" }, over)).status, "error"); assert.equal(requests.length, 0);
+});
+test("xmas booth assets: frames are 600x1760 RGBA PNGs, 12 xmas stickers and every legacy sticker group file exist, labels are unique", () => {
+  const { stickerUrl, stickerLabel, XMAS_STICKER_LABELS, STICKER_GROUP_SIZE } = require("../lib/activities.ts");
+  const frames = require("../content/activities/xmas-frames.json"), groups = require("../content/activities/stickerGroups.json");
+  const pub = url => path.join(root, "public", url);
+  assert.equal(frames.length, 3); assert.equal(new Set(frames.map(f => f.id)).size, 3);
+  for (const f of frames) {
+    const png = fs.readFileSync(pub(f.image));
+    assert.equal(png.subarray(1, 4).toString(), "PNG", f.image);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[24], png[25]], [600, 1760, 8, 6], f.image);
+    assert.match(f.stripColor, /^#[0-9a-f]{6}$/i);
+  }
+  assert.equal(STICKER_GROUP_SIZE, 12); assert.equal(XMAS_STICKER_LABELS.length, 12); assert.equal(new Set(XMAS_STICKER_LABELS).size, 12);
+  for (let i = 1; i <= 12; i++) { assert.ok(fs.existsSync(pub(stickerUrl("xmas", i))), `xmas ${i}`); assert.equal(stickerLabel("xmas", i), XMAS_STICKER_LABELS[i - 1]); }
+  for (const g of groups.filter(g => g.k !== "xmas")) for (let i = 1; i <= 12; i++) assert.ok(fs.existsSync(pub(stickerUrl(g.k, i))), `${g.k}${i}`);
+  assert.equal(stickerUrl("j", 1), "/gift-assets/photobooth/assets/images/booth-props/j01.webp");
+  assert.equal(stickerLabel("j", 3), "คริสต์มาส 3");
+});
