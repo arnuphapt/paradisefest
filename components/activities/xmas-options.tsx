@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   DEFAULT_BOOTH,
@@ -13,12 +12,18 @@ import {
 } from "@/lib/activities";
 import { readGiftPhoto } from "./photos";
 import { XmasBoothOptions } from "./xmas-booth-options";
+import { XmasModeCompact, type XmasModeId } from "./xmas-mode-picker";
 
-const MODES = [
-  { id: "tree", label: "ต้นคริสต์มาส", img: "tree", soon: false },
-  { id: "booth", label: "บูธคริสต์มาส", img: "booth", soon: false },
-  { id: "globe", label: "กล่องของขวัญ + ลูกแก้วหิมะ", img: "globe", soon: false },
-] as const;
+export function applyXmasMode(value: ActivityPayload, id: XmasModeId): ActivityPayload {
+  if (id === "booth") {
+    return { version: value.version, recipient: value.recipient, mode: "booth", xmasBooth: value.xmasBooth ?? DEFAULT_BOOTH };
+  }
+  if (id === "globe") {
+    return { version: value.version, recipient: value.recipient, mode: "globe", globe: value.globe ?? DEFAULT_GLOBE };
+  }
+  return { version: value.version, recipient: value.recipient, mode: "tree", tree: value.tree ?? DEFAULT_TREE };
+}
+
 const SCENES = [["cabin", "กระท่อมกลางหิมะ"], ["forest", "ป่าสน"], ["snowman", "ตุ๊กตาหิมะ"], ["couple", "คู่รัก"]] as const;
 const PAPERS = [["tartan", "ลายสก็อต"], ["snowflake", "เกล็ดหิมะ"], ["kraft", "คราฟต์"], ["pine", "กิ่งสน"]] as const;
 const SNOW = [["white", "ขาว"], ["gold", "ทอง"]] as const;
@@ -44,16 +49,6 @@ export function XmasOptions({ value, onChange }: { value: ActivityPayload; onCha
   const setTree = (patch: Partial<Tree>) => onChange({ version: value.version, recipient: value.recipient, mode: "tree", tree: { ...(tree ?? DEFAULT_TREE), ...patch } });
 
   const booth = value.xmasBooth;
-
-  function pickMode(id: "globe" | "tree" | "booth") {
-    if (id === "booth") {
-      onChange({ version: value.version, recipient: value.recipient, mode: "booth", xmasBooth: booth ?? DEFAULT_BOOTH });
-    } else if (id === "globe") {
-      onChange({ version: value.version, recipient: value.recipient, mode: "globe", globe: globe ?? DEFAULT_GLOBE });
-    } else {
-      onChange({ version: value.version, recipient: value.recipient, mode: "tree", tree: tree ?? DEFAULT_TREE });
-    }
-  }
 
   function updateBauble(index: number, patch: Partial<TreeBauble>) {
     if (!tree) return;
@@ -101,13 +96,7 @@ export function XmasOptions({ value, onChange }: { value: ActivityPayload; onCha
   }
 
   return <>
-    <fieldset className="activity-fieldset"><legend>เลือกของขวัญคริสต์มาส</legend>
-      <div className="xmas-modes">{MODES.map(m => <label key={m.id} className="xmas-choice xmas-mode">
-        <input type="radio" name="xmas-mode" value={m.id} disabled={m.soon} checked={value.mode === m.id} onChange={() => pickMode(m.id)} />
-        <Image src={`/scrapbook/xmas/options/${m.img}.png`} alt="" width={240} height={160} sizes="220px" />
-        <span>{m.label}</span>{m.soon ? <small>เร็ว ๆ นี้</small> : null}
-      </label>)}</div>
-    </fieldset>
+    <XmasModeCompact mode={value.mode} onPick={id => onChange(applyXmasMode(value, id))} />
     {value.mode === "globe" && globe ? <>
       <Choice legend="ฉากในลูกแก้ว" name="xmas-scene" items={SCENES} value={globe.scene} onPick={id => set({ scene: id as Globe["scene"] })} />
       <Choice legend="สีหิมะ" name="xmas-snow" items={SNOW} value={globe.snow} onPick={id => set({ snow: id as Globe["snow"] })} />

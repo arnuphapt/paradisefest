@@ -12,6 +12,6 @@ export default async function CreateFeaturePage({ params }: { params: Promise<{ 
   const { type } = await params;
   const feature = getFeatureByType(type);
   if (!feature) notFound();
-  if (isActivityType(type)) return <><SiteHeader /><main id="main-content" className="editor-main activity-editor" data-spread><header className="editor-heading"><h1>{feature.name}<span className="editor-title-tail"> ที่ทำด้วยใจ</span></h1><p>{feature.description}</p></header><ActivityCreator type={type} /></main></>;
+  if (isActivityType(type)) return <div data-season="xmas"><SiteHeader /><main id="main-content" className="editor-main activity-editor" data-spread><header className="editor-heading"><h1>{feature.name}<span className="editor-title-tail"> ที่ทำด้วยใจ</span></h1><p>{feature.description}</p></header><ActivityCreator type={type} /></main></div>;
   notFound();
 }

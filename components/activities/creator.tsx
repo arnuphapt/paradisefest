@@ -10,7 +10,8 @@ import { Tape } from "@/components/tape";
 import { SeasonDecor } from "@/components/season-decor";
 import { initialActivity, parseActivityPayload, type ActivityPayload, type ActivityType } from "@/lib/activities";
 import { getFeatureByType } from "@/lib/features";
-import { XmasOptions } from "./xmas-options";
+import { applyXmasMode, XmasOptions } from "./xmas-options";
+import { XmasModeScene, type XmasModeId } from "./xmas-mode-picker";
 import { ActivityPresentation } from "./presentation";
 const initialState: CreateActivityState = { status: "idle" };
 const stepHeadings = ["แต่งให้เป็นของเขา", "ฝากข้อความจากใจ", "ตรวจของขวัญก่อนส่ง"];
@@ -31,7 +32,18 @@ export function ActivityCreator({ type }: { type: ActivityType }) {
   const [previewOpen, setPreviewOpen] = useState<boolean | null>(null);
   const previewExpanded = previewOpen ?? step === 2;
   const changeStep = (next: number) => { setStep(next); setPreviewOpen(null); };
-  return <ActivityEditorProvider payload={payload} onChange={update} onInspect={() => { if (window.innerWidth <= 700) { setPreviewOpen(true); requestAnimationFrame(() => document.querySelector(".creator-preview")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })); } }}><nav aria-label="ขั้นตอนทำของขวัญ" className="activity-step-nav">{["แต่งของขวัญ", "เขียนถึงเขา", "ส่งให้คนสำคัญ"].map((s, i) => <button key={s} type="button" aria-current={step === i ? "step" : undefined} onClick={() => changeStep(i)} disabled={pending}><span>{i + 1}</span>{s}</button>)}</nav><div className="creator-workspace activity-workspace"><section className="creator-preview" aria-label="ตัวอย่างของขวัญ"><Scrap color="blue" className="stage-scrap stage-scrap--a" /><Scrap color="pink" className="stage-scrap stage-scrap--b" /><Tape color="yellow" className="tape-tl" /><div className="stage-paper"><SeasonDecor slot="stage" /><div className="creator-preview-label"><h2>เขาจะเห็นแบบนี้</h2><span>ลองเล่นก่อนส่งได้</span><button type="button" className="activity-preview-toggle" aria-expanded={previewExpanded} aria-controls="activity-preview-content" onClick={() => setPreviewOpen(!previewExpanded)}>{previewExpanded ? "ย่อตัวอย่าง" : "ดูตัวอย่าง"}</button></div><div id="activity-preview-content" className="activity-preview-content" data-expanded={previewExpanded}><ActivityPresentation type={type} payload={payload} title={title} message={message} sender={sender} /></div></div></section><div className="creator-settings activity-settings"><form action={action}><input type="hidden" name="type" value={type} /><input type="hidden" name="payload" value={JSON.stringify(payload)} /><input type="hidden" name="sender_name" value={sender} /><input type="hidden" name="title" value={title} /><input type="hidden" name="message" value={message} />
+  const pickingMode = step === 0 && !payload.mode;
+  function handleScenePick(id: XmasModeId) {
+    update(applyXmasMode(payload, id));
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLInputElement>(`.xmas-modes-compact input[name="xmas-mode"][value="${id}"]`)?.focus({ preventScroll: true });
+      document.querySelector(".creator-settings")?.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    });
+  }
+  return <ActivityEditorProvider payload={payload} onChange={update} onInspect={() => { if (window.innerWidth <= 700) { setPreviewOpen(true); requestAnimationFrame(() => document.querySelector(".creator-preview")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })); } }}><nav aria-label="ขั้นตอนทำของขวัญ" className="activity-step-nav">{["แต่งของขวัญ", "เขียนถึงเขา", "ส่งให้คนสำคัญ"].map((s, i) => <button key={s} type="button" aria-current={step === i ? "step" : undefined} onClick={() => changeStep(i)} disabled={pending}><span>{i + 1}</span>{s}</button>)}</nav>{pickingMode ? <div data-xmas-picking=""><XmasModeScene mode={payload.mode} onPick={handleScenePick} /></div> : <div className="creator-workspace activity-workspace"><section className="creator-preview" aria-label="ตัวอย่างของขวัญ"><Scrap color="blue" season="xmas" className="stage-scrap stage-scrap--a" /><Scrap color="pink" season="xmas" className="stage-scrap stage-scrap--b" /><Tape color="yellow" season="xmas" className="tape-tl" /><div className="stage-paper"><SeasonDecor slot="stage" season="xmas" /><div className="creator-preview-label"><h2>เขาจะเห็นแบบนี้</h2><span>ลองเล่นก่อนส่งได้</span><button type="button" className="activity-preview-toggle" aria-expanded={previewExpanded} aria-controls="activity-preview-content" onClick={() => setPreviewOpen(!previewExpanded)}>{previewExpanded ? "ย่อตัวอย่าง" : "ดูตัวอย่าง"}</button></div><div id="activity-preview-content" className="activity-preview-content" data-expanded={previewExpanded}><ActivityPresentation type={type} payload={payload} title={title} message={message} sender={sender} /></div></div></section><div className="creator-settings activity-settings"><form action={action}><input type="hidden" name="type" value={type} /><input type="hidden" name="payload" value={JSON.stringify(payload)} /><input type="hidden" name="sender_name" value={sender} /><input type="hidden" name="title" value={title} /><input type="hidden" name="message" value={message} />
         <fieldset className="activity-form-body" disabled={pending}>
           <div className="activity-section-heading"><h2>{stepHeadings[step]}</h2><p>{stepDescriptions[step]}</p></div>
           {step === 0 ? <section aria-label="แต่งของขวัญ"><XmasOptions value={payload} onChange={update} /></section> : null}
@@ -40,7 +52,7 @@ export function ActivityCreator({ type }: { type: ActivityType }) {
           <div className="activity-step-actions">{step > 0 ? <Button variant="ghost" onClick={() => changeStep(step - 1)}>กลับไปแก้อีกนิด</Button> : null}{step < 2 ? <Button onClick={() => changeStep(step + 1)}>{step === 0 ? "เขียนถึงเขา" : "ตรวจแล้วส่ง"}</Button> : null}</div>
         </fieldset>
       </form>
-      <div ref={feedback} tabIndex={-1} className="activity-feedback" aria-live="polite">{state.status === "error" ? <p role="alert" className="activity-error">{state.error}</p> : null}{created ? <section className="activity-created"><Tape color="yellow" className="tape-tc" /><h2>ของขวัญของคุณมีลิงก์แล้ว</h2><p>ส่งไปหาเขาได้เลย หรือเปิดดูแบบคนรับก่อนก็ได้</p><ShareSheet path={`/g/${created.slug}`} title={created.title} fileName={`paradisefest-${created.slug}`} /><Link href={`/g/${created.slug}`} className="link-ink">เปิดดูของขวัญ</Link></section> : null}</div>
+      <div ref={feedback} tabIndex={-1} className="activity-feedback" aria-live="polite">{state.status === "error" ? <p role="alert" className="activity-error">{state.error}</p> : null}{created ? <section className="activity-created"><Tape color="yellow" season="xmas" className="tape-tc" /><h2>ของขวัญของคุณมีลิงก์แล้ว</h2><p>ส่งไปหาเขาได้เลย หรือเปิดดูแบบคนรับก่อนก็ได้</p><ShareSheet path={`/g/${created.slug}`} title={created.title} fileName={`paradisefest-${created.slug}`} /><Link href={`/g/${created.slug}`} className="link-ink">เปิดดูของขวัญ</Link></section> : null}</div>
     </div>
-  </div></ActivityEditorProvider>;
+  </div>}</ActivityEditorProvider>;
 }

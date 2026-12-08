@@ -1,17 +1,13 @@
 import Image from "next/image";
-import { art } from "@/lib/season";
+import { art, type Season } from "@/lib/season";
 
-const SRC = {
-  blue: art("tape-blue"),
-  yellow: art("tape-yellow"),
-  pink: art("tape-pink"),
-} as const;
+type TapeColor = "blue" | "yellow" | "pink";
 
 /* Washi tape raster. Position with the .tape-tl / .tape-tr / .tape-tc helpers in globals.css. */
-export function Tape({ color, className = "" }: { color: keyof typeof SRC; className?: string }) {
+export function Tape({ color, className = "", season }: { color: TapeColor; className?: string; season?: Season }) {
   return (
     <Image
-      src={SRC[color]}
+      src={art(`tape-${color}`, season)}
       alt=""
       width={2172}
       height={724}

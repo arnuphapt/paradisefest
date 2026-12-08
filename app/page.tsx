@@ -2,13 +2,11 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { GiftVisual, Scrap, scrapFor } from "@/components/gift-visual";
-import { SeasonDecor } from "@/components/season-decor";
-import { Snowfall } from "@/components/snowfall";
 import { Tape } from "@/components/tape";
 import { SiteHeader } from "@/components/site-header";
 import { FEATURES, type FeatureType } from "@/lib/features";
 import { getGiftCounts } from "@/lib/gifts";
-import { SEASON, art } from "@/lib/season";
+import { art } from "@/lib/season";
 
 // Catalogue order; any feature not listed here (a 5th tile and beyond) follows in FEATURES order.
 const cardOrder: string[] = ["krathong", "xmas"];
@@ -83,7 +81,6 @@ export default async function HomePage() {
                   ? <Image src={`/scrapbook/gifts/${type}.png`} alt="" width={1536} height={1024} sizes="(min-width: 1000px) 45vw, (min-width: 700px) 48vw, 90vw" className="mount-img" />
                   : <GiftVisual type={type} />}
               </div>
-              <SeasonDecor slot="mount" />
               {i === 0 ? <Image src={art("paperclip")} alt="" width={1024} height={1536} sizes="48px" className="clip mount-clip" aria-hidden="true" /> : null}
               <Tape color={i % 2 ? "pink" : "yellow"} className="tape-tc" />
             </div>
@@ -130,25 +127,20 @@ export default async function HomePage() {
   }
 
   return <>
-    {SEASON === "xmas" ? <Snowfall /> : null}
     <SiteHeader />
     <main id="main-content" className="album-stack">
       <section className="album album-hero" style={{ "--i": 0 } as CSSProperties} aria-labelledby="home-title">
-        <SeasonDecor slot="lights" />
-        <SeasonDecor slot="hero-ornaments" />
         <Scrap color="red" className="hero-scrap hero-scrap--red" />
         <Scrap color="green" className="hero-scrap hero-scrap--green" />
         <Scrap color="blue" className="hero-scrap hero-scrap--plaid" />
         <div className="hero-card-wrap">
           <div className="hero-card">
-            <SeasonDecor slot="card" />
             <h1 id="home-title">ส่ง<mark>ความรู้สึกดี ๆ</mark><br />ที่คุณทำเองกับมือ</h1>
             <span className="hero-rule" aria-hidden="true" />
             <p>ของขวัญออนไลน์ชิ้นเล็ก ๆ สำหรับ<span className="wavy">คนสำคัญของคุณ</span></p>
             <Link href="#activities" className="sticker sticker--primary sticker--lg">เลือกของขวัญ</Link>
           </div>
         </div>
-        <SeasonDecor slot="hero" />
         <Image src={art("dried-flowers-a")} alt="" width={1024} height={1536} sizes="110px" className="hero-art hero-art--sprig" aria-hidden="true" />
         <Image src={art("daisy")} alt="" width={1254} height={1254} sizes="130px" className="hero-art hero-art--daisy" aria-hidden="true" />
         <Tape color="yellow" className="hero-tape hero-tape--a" />
@@ -156,9 +148,6 @@ export default async function HomePage() {
       </section>
 
       <section id="activities" className="album album-catalogue" style={{ "--i": 1 } as CSSProperties} aria-labelledby="catalogue-title">
-        <SeasonDecor slot="lights" />
-        <SeasonDecor slot="cat-ornament" />
-        <SeasonDecor slot="catalogue" />
         <h2 id="catalogue-title" className="catalogue-title">
           <span className="title-text">เลือกของขวัญ</span>
           <svg className="doodle title-sprig" viewBox="0 0 120 40" aria-hidden="true">
@@ -171,9 +160,7 @@ export default async function HomePage() {
       </section>
 
       <div className="album album-help" style={{ "--i": 2 } as CSSProperties}>
-        <SeasonDecor slot="lights" />
         <section className="faq-sheet" aria-labelledby="faq-title">
-          <SeasonDecor slot="faq" />
           <h2 id="faq-title" className="faq-title">คำถามที่น่าจะมีคนถาม</h2>
           <div className="faq-list">{questions.map(item => <details key={item.question}>
             <summary><span className="faq-q"><Heart />{item.question}</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>

@@ -1,5 +1,5 @@
-/* Home: a vertical stack of album pages (hero, catalogue, help) on a linen mat. Layout is permanent;
-   the Christmas skin is layered on top by season-xmas.css. Catalogue mounts are order-driven (see app/page.tsx). */
+/* Home: a vertical stack of album pages (hero, catalogue, help) on a linen mat using the base skin.
+   Catalogue mounts are order-driven (see app/page.tsx). */
 :root {
   --mat: #e8e2d4;
   --kraft: #d2b48c;

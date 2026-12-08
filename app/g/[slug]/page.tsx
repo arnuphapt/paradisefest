@@ -53,6 +53,7 @@ async function GiftRevealContent({
 
   if (gift.type === "xmas" && gift.payload.mode === "tree") {
     return (
+      <div data-season="xmas">
       <main id="main-content" className="xt-page">
         <XmasTree
           tree={gift.payload.tree ?? DEFAULT_TREE}
@@ -63,21 +64,23 @@ async function GiftRevealContent({
           slug={gift.slug}
         />
       </main>
+      </div>
     );
   }
 
+  const isXmas = gift.type === "xmas";
   const isKrathong = gift.type === "krathong";
   const yipeng = gift.type === "krathong" ? gift.payload.yipeng : undefined;
   const river = isKrathong ? await getRecentKrathongs() : [];
 
   return (
-    <>
+    <div className="contents" data-season={isXmas ? "xmas" : undefined}>
       <SiteHeader />
       <main id="main-content" className="reveal-main">
         <div className="space-y-8">
           <div className="reveal-topbar">
             <div className="strip">
-              <Tape color="pink" className="tape-tl" />
+              <Tape color="pink" season={isXmas ? "xmas" : undefined} className="tape-tl" />
               <header className="gift-message-header strip-paper">
                 <h1>{yipeng ? (yipeng.lamp === "khomloi" ? "โคมลอยมาหาคุณ" : "ผางประทีปส่องสว่างให้คุณ") : isKrathong ? "กระทงลอยมาหาคุณ" : getFeatureByType(gift.type)?.name}</h1>
                 <p>{yipeng ? "ยี่เป็งเชียงใหม่ มีคำอธิษฐานของใครคนหนึ่งมาด้วย" : isKrathong ? "ลอยมาตามน้ำ พร้อมคำอธิษฐานของใครคนหนึ่ง" : `ของขวัญจาก ${gift.sender_name} ถึงคุณ`}</p>
@@ -104,7 +107,7 @@ async function GiftRevealContent({
           </Link>
         </footer>
       </main>
-    </>
+    </div>
   );
 }
 

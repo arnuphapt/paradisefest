@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Anuphan, Geist_Mono, Mali, Sriracha } from "next/font/google";
 import { Toaster } from "@/components/ui/toast";
-import { SEASON } from "@/lib/season";
 import "./globals.css";
 
 const anuphan = Anuphan({
@@ -43,7 +42,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="th"
-      data-season={SEASON ?? undefined}
       className={`${anuphan.variable} ${sriracha.variable} ${mali.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">

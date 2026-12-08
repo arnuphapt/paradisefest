@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { FeatureType } from "@/lib/features";
-import { art } from "@/lib/season";
+import { art, type Season } from "@/lib/season";
 
 /* Collage art, one keepsake per gift: real cut-out rasters from /public/scrapbook,
    plus an authored ink doodle for any gift type without a cut-out yet. */
@@ -14,14 +14,7 @@ const CUTOUTS: Partial<Record<FeatureType, Cutout>> = {
   xmas: { src: art("gift-box"), w: 1254, h: 1254 },
 };
 
-const SCRAPS = {
-  red: art("scrap-red"),
-  blue: art("scrap-blue"),
-  green: art("scrap-green"),
-  pink: art("scrap-pink"),
-} as const;
-
-export type ScrapColor = keyof typeof SCRAPS;
+export type ScrapColor = "red" | "blue" | "green" | "pink";
 
 /* Which torn construction-paper scrap sits behind a gift; unknown (new) types get pink. */
 export function scrapFor(type: string): ScrapColor | null {
@@ -30,10 +23,10 @@ export function scrapFor(type: string): ScrapColor | null {
   return "pink";
 }
 
-export function Scrap({ color, className = "" }: { color: ScrapColor; className?: string }) {
+export function Scrap({ color, className = "", season }: { color: ScrapColor; className?: string; season?: Season }) {
   return (
     <Image
-      src={SCRAPS[color]}
+      src={art(`scrap-${color}`, season)}
       alt=""
       width={1536}
       height={1024}
