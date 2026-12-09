@@ -197,3 +197,112 @@ Generated source: C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392
 ~~~text
 Use case: product-mockup. Production raster cut-out for paradisefest HOME TONE 1, a curated quiet vintage personal journal, not loud craft. Match warm ivory #f6f1e7, pale linen #e8dfd0, muted sand #d7c6ad, dusty rose #c6a4a0 and faded sage #aab4a0. Soft diffuse upper-left surface illumination only; gentle real paper/material grain. Exactly ONE isolated object on genuine transparent alpha, fully contained with small transparent margin on ALL sides. Overhead orthographic product photography / scanned journal ephemera, flat front-facing plane, realistic delicate material. NO baked cast shadow or drop shadow, no halo, no glow, no background surface, no checkerboard, no text, letters, numerals, logos, captions, UI or watermark. Asset: photo-corner-sand.png, target 160x160. Exactly ONE small muted SAND #d7c6ad PAPER PHOTO CORNER pocket, square composition. Small roughly right-angled triangular folded paper sleeve / corner mount, long diagonal edge faces down-right, the right angle at top-left. Matte aged ivory-sand paper with subtle grain and a delicate diagonal fold crease showing the small pocket, restrained single layer with no fancy ornament. No photograph, no metal, no text, no shadow beneath it. Genuine transparent alpha outside the triangular paper object, especially bottom-right empty area. Fully contained, fill about 80% width and height, 10% clear margin.
 ~~~
+
+
+## Close-fidelity collage additions — 2026-12-09
+
+Purpose: home tone 1, matching `.impeccable/mocks/home-sections/a-aesthetic-1.png`. Tool: built-in `image_gen.imagegen` (seven individual calls), followed by Python 3.14 / Pillow 13.0.0 / NumPy 2.5.5 for sizing, alpha cleanup, optimization, periodic texture cleanup and preview assembly. No CLI/API fallback, installs, code changes or git writes.
+
+Palette: ivory `#f6f1e7`, linen `#e8dfd0`, sand `#d7c6ad`, sage `#aab4a0`, dusty rose `#c6a4a0`; naturally subdued burgundy and evergreen for Christmas objects. Soft top-left material light. Production files contain no UI text, counts, controls or external cast shadows.
+
+### Exports and Python verification
+
+| File | Bytes | Pixels | Mode | Corner alpha TL/TR/BL/BR |
+| --- | ---: | --- | --- | --- |
+| xmas-event-landscape.png | 200963 | 1200 x 900 | RGBA | 0 / 0 / 0 / 0 |
+| xmas-present-closed.png | 241660 | 600 x 700 | RGBA | 0 / 0 / 0 / 0 |
+| booth-photo-strip.png | 273234 | 400 x 1200 | RGBA | 0 / 0 / 0 / 0 |
+| journal-fiber-tile.webp | 214946 | 512 x 512 | RGB | 255 / 255 / 255 / 255 |
+| booth-journal.png | 282613 | 900 x 1200 | RGBA | 0 / 0 / 0 / 0 |
+| gift-globe-journal.png | 288877 | 900 x 1200 | RGBA | 0 / 0 / 0 / 0 |
+| paper-tag-thread.png | 88982 | 520 x 160 | RGBA | 0 / 0 / 0 / 0 |
+
+All seven exports are below the strict 300,000-byte ceiling. PNGs are actual RGBA, not indexed PNG. The fiber tile is intentionally opaque RGB WebP; its reported alpha is 255 after conversion for the shared corner check. The two cleaned cut-outs retain the originals' 900 x 1200 canvas dimensions; originals under `xmas/event/` were left untouched. They are image-model edits preserving the subjects and arrangements, with regenerated fine detail rather than a pixel-identical restoration.
+
+Processing: near-transparent extraction specks were removed; edge alpha was cleaned to 17-step levels while retaining antialiasing and thread/branch gaps. Fully transparent pixels have zero RGB. Disconnected extraction flecks were removed from the strip and solid objects. Adaptive RGB quantization without dithering was converted back to RGBA with the cleaned alpha retained. Final RGB colors / Gaussian prefilter radius: landscape 16 / 1.0 px; closed present 48 / 0.55 px; photo strip 32 / 0.65 px; booth 32 / 0.65 px; globe gift 24 / 0.8 px; tag 128 / 0 px. Filtering is applied at export resolution to meet the budget; the papers and object details remain readable at their intended card sizes.
+
+The generated fiber material was normalized to mean RGB approximately (246, 241, 231), with texture contrast reduced to 62%. Opposite-edge linear drift was removed in both axes and the tile saved as lossless WebP. Python verified **maximum decoded opposite-edge RGB difference = 0 horizontally and 0 vertically**. Its 2 x 2 repeat was visually inspected with no visible boundary seam.
+
+### Composition and placement
+
+- `xmas-event-landscape.png`: asymmetric bottom/right silhouette; upper-left stays transparent for HTML copy. Use across the card bottom, with the forest climbing the right edge. Two cottages and a fine warm light strand are part of the landscape. No opaque sky or rectangular backing.
+- `xmas-present-closed.png`: independent foreground gift; place in the event card's lower-right, about 35–40% of its width. Natural transparent bow-loop gaps.
+- `booth-photo-strip.png`: exactly four face-free photographs: Santa hat, knitted mittens, baubles, snowy fir trees. Keep as a separate layer, rotate in CSS roughly 10 degrees and overlap beside `booth-journal.png`. Clear surrounding alpha margins are retained.
+- `journal-fiber-tile.webp`: repeat at its native physical scale behind reading text, rather than stretching over each card.
+- `booth-journal.png` / `gift-globe-journal.png`: replace only the home artwork references where desired. Thick exterior sticker contours are absent; legitimate cream booth trim, snow and packing remain.
+- `paper-tag-thread.png`: optional pale slip with an actual transparent hole and thread loop. At native 520 x 160, the paper begins around x=110; reserve roughly x=140..485 and y=35..120 for HTML lettering. Keep the thread outside the text zone.
+
+### Visual checks and preview files
+
+Compared the asset contact sheet and the Events + Gifts composite with the approved tone-1 mock. Accepted: ivory/sage material tone, open copy area, snow/forest/present event collage, separate four-frame booth strip, and natural cut-out contours on both ivory and deep green. The real `tree-glow.webp` still is preserved. The composite is an asset-placement proof, not a browser rendering or a claim that the existing page CSS has changed.
+
+Previews are outside `public/`, in:
+`C:\Users\bassb\AppData\Local\Temp\claude\s\270958103694\scratchpad\journal-preview\`
+
+- `diff-assets.jpg` — 1440 x 1580 Events + Gifts composite, using existing krathong and real tree still, paper mats, new art layers and representative Thai preview text.
+- `diff-contact.jpg` — 1600 x 1000 asset contact sheet, including deep-green backgrounds for contour checks.
+- `diff-fiber-2x2.jpg` — 1024 x 1024 seamless repeat check.
+
+All lettering, CTA pills, notebook rules, layout and soft cast shadows in the composite are preview-only. None is baked into the production assets. Preview fonts use the locally installed Leelawadee UI for legible Thai; page typography remains an implementation concern.
+
+### Generation prompts and source provenance
+
+#### xmas-event-landscape.png
+
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-2fbb5a1e-b3ae-438e-a539-c25b935105d5.png`
+
+~~~text
+Use case: product-mockup. Create ONE production transparent cut-out asset, landscape canvas aspect 4:3, for a quiet Pinterest vintage ivory journal. Snowy layered ivory handmade-paper hills extend along the bottom 18–28% of the canvas, with two tiny warm-window cottages and a delicate short gold fairy-light strand across the low hills. Muted deep sage evergreen pine silhouettes dusted with ivory snow rise along the RIGHT edge to about 75% canvas height. Overall asymmetric L-shaped silhouette: bottom landscape plus taller right-side forest. The UPPER LEFT 65% width by 65% height must be completely transparent negative space for HTML copy. NO sky, NO rectangular background, NO opaque backing sheet, NO present or gift box. Finely textured matte paper collage meets softly photographic vintage illustration, refined natural paper fibres, muted sage #aab4a0, evergreen #294436, ivory #f6f1e7, sand #d7c6ad; softly warm top-left light. Natural alpha between tree branches, clean cut-out edges, fully contained within small 2% clear margin on all sides; no cast shadows or drop shadows, no text, letters, numbers, UI, watermark, glitter or sticker outline. Match elegant subdued scrapbook album, not bright craft illustration.
+~~~
+
+#### xmas-present-closed.png
+
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-6a1b0d18-56d7-482e-9e4f-817f5693a8a1.png`
+
+~~~text
+Use case: product-mockup. ONE isolated closed Christmas gift box on genuine transparent alpha, portrait canvas about 6:7. Elegant restrained vintage journal photography, matte paper, soft top-left light. A modest rectangular closed box wrapped in muted dusty brick red and faded dark sage green tartan with very fine sand plaid lines. Cream cotton/silk ribbon crosses the box and forms one generous cream bow on top. View slightly from above at a gentle three-quarter angle; front and right side visible. Natural material texture, quiet warm vintage coloring matching ivory #f6f1e7, sand #d7c6ad, sage #aab4a0, muted red #98645b. Object centered, fully contained, 7% clear transparent margin on every side. No ground, no support surface, no external cast shadow or drop shadow, no white/cream sticker contour, no halo, no tag, no text, letters, numbers, buttons, UI or watermark. Real alpha outside the box and inside bow loops. This will sit at the lower-right of a snowy paper landscape on an ivory journal card.
+~~~
+
+#### booth-photo-strip.png
+
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-374e8c64-1254-4798-8637-eadf3aa32ca9.png`
+
+~~~text
+Use case: product-mockup. ONE straight vertical photographic booth print strip, ivory matte paper, four equal rectangular photograph frames stacked vertically, narrow ivory gutters, overall aspect ratio 1:3. Fully visible strip, flat front-facing scanned view, not tilted or curved, small 3% transparent margin. Exactly FOUR photos: top a muted burgundy Santa hat on warm beige cloth, second folded burgundy knitted mittens with delicate ivory snowflake pattern, third faded red and brass Christmas baubles beside evergreen needles, bottom two snow-dusted fir trees in a quiet winter landscape. NO faces, no people, no hands, no animals. Restrained warm vintage film photograph look, matches a burgundy and cream antique photo booth; dusty red #98645b, deep sage green, sand #d7c6ad, warm ivory #f6f1e7. Very fine fibre paper texture, soft top-left light, delicate clean paper edge with no sticker outline. Genuine transparent alpha outside the strip, no background, no cast shadow or drop shadow, no extra stickers outside the strip, no letters, text, numbers, logos, UI, watermark or captions. Make each image clearly distinct and the four-frame count unambiguous.
+~~~
+
+#### journal-fiber-tile.webp
+
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-714b8973-e00c-4ec5-bbeb-3fa63aeec893.png`
+
+~~~text
+Use case: product-mockup. A seamless repeatable square material texture tile, viewed perfectly flat overhead. Warm ivory handmade cotton journal paper #f6f1e7, extremely low contrast fine natural cellulose fibres, a few subtle longer cream fibres, soft matte gently aged paper. Even uniform diffuse illumination, no gradient or vignette, no large stains, no pattern, no fold, no objects, no torn edges, no border, no text or marks. Edge-to-edge opaque paper; opposite edges must tile seamlessly in both axes. Fine organic material texture, not coarse linen, not brown kraft, not speckled dirt, not a smooth blank color. The pattern should disappear as a pattern when repeated, suitable behind HTML reading text at 512x512 pixels.
+~~~
+
+#### booth-journal.png
+
+Edit target: `public/scrapbook/xmas/event/booth.png`.
+
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-9537b9ef-6861-4f8d-811f-9f16bb7354d7.png`
+
+~~~text
+Use case: background-extraction / precise-object-edit. Edit target is the supplied burgundy antique photo booth transparent cut-out. Remove ONLY the thick pale cream STICKER OUTLINE surrounding the exterior silhouette. Replace that perimeter with natural clean alpha directly at the real painted wood/metal exterior edge; a hairline at most 1 pixel is acceptable. Preserve exactly the same booth, front-right perspective, dimensions and framing, burgundy velvet curtain, cream architectural trim ON the booth, blank sign, brass details, seat, dangling four-frame sample strip and their positions and colors. Do NOT remove legitimate ivory structural trim from inside the booth. Do not redesign or add objects. Output genuine transparency outside and natural thin antialiased edges with NO white/cream halo, no black fringe, no external cast shadow or drop shadow, no text or watermark. Soft top-left light and existing matte warm vintage surface retained. Entire booth fully visible on portrait canvas matching original 3:4 aspect.
+~~~
+
+#### gift-globe-journal.png
+
+Edit target: `public/scrapbook/xmas/event/gift.png`.
+
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-53430ed1-9312-418d-8233-1e794fd12d09.png`
+
+~~~text
+Use case: background-extraction / precise-object-edit. Edit target is the supplied open tartan gift box with snow globe. Remove ONLY the thick pale cream STICKER OUTLINE around the outside silhouette. Natural genuine transparent alpha should touch the real object boundary, with at most a hairline antialiased edge, no cream halo. Preserve the same open red/green tartan gift box, burgundy velvet bow and raised lid, ivory shredded packing, glass snow globe containing warm-lit snowy cottage and fir trees; preserve exact composition, viewpoint, object proportions, framing, textures and colors as closely as possible. Keep all legitimate cream packing and snow INSIDE the object. Preserve glass and ribbon details; do not redesign. Output full object with transparent surrounding margin matching original 3:4 portrait aspect, no background surface, no external cast shadow/drop shadow, no text, logos or watermark. Soft top-left natural light, matte warm vintage journal appearance.
+~~~
+
+#### paper-tag-thread.png
+
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-303c15bc-6173-4983-a244-545ac24a5bbd.png`
+
+~~~text
+Use case: product-mockup. One blank narrow horizontal pale ivory/sand paper slip label with ONE tiny punched hole near its left end and a fine natural cream linen thread loop through the hole extending left. Wide 3.25:1 horizontal canvas. Delicate irregular softly torn short ends and slightly deckled long edges, slender tag rather than bulky luggage tag, plain warm ivory #efe4d1 subtly fibrous matte surface, faint aged sand edges #d7c6ad. Label occupies 83% width to right; fine thread extends into remaining left space. Flat overhead scanned ephemera photograph, soft top-left light, quiet elegant vintage journal. Real transparent alpha outside paper and between thread loop strands, hole genuinely transparent. Entire object including thread inside canvas with 4% clear margin. No text, letters, numbers, border printing, logo, ornament, shadow, drop shadow, white sticker outline or background.
+~~~

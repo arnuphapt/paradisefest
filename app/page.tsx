@@ -3,9 +3,10 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { getGiftCounts } from "@/lib/gifts";
+import { homeFontClass } from "./home-fonts";
 
 type Tone = "night" | "green" | "paper";
-type Art = { src: string; fit: "cover" | "contain"; className?: string };
+type Art = { src: string; fit: "cover" | "contain"; cls: string };
 type Stat = { unit: string; value?: number; counter?: "krathong" };
 type Card = {
   id: string;
@@ -14,7 +15,7 @@ type Card = {
   title: string;
   desc: string;
   tone: Tone;
-  art: Art;
+  arts: Art[];
   cta: string;
   stat?: Stat;
   note?: string;
@@ -33,9 +34,9 @@ const CATEGORIES: Category[] = [
         href: "/create/krathong",
         tag: "เล่นด้วยกัน",
         title: "ลอยกระทง",
-        desc: "แต่งกระทง เขียนคำอธิษฐาน แล้วลอยไปด้วยกัน",
+        desc: "แต่งกระทง เขียนคำอธิษฐาน\nแล้วลอยไปด้วยกัน",
         tone: "night",
-        art: { src: "/scrapbook/gifts/krathong.png", fit: "cover" },
+        arts: [{ src: "/scrapbook/gifts/krathong.png", fit: "cover", cls: "a-krathong" }],
         stat: { counter: "krathong", unit: "กระทงที่ลอยแล้ว" },
         cta: "ลอยกระทง",
         clip: true,
@@ -45,9 +46,12 @@ const CATEGORIES: Category[] = [
         href: "/create/xmas",
         tag: "เทศกาล",
         title: "คริสต์มาส",
-        desc: "เลือกความสุขในแบบของคุณ",
+        desc: "เลือกความสุข\nในแบบของคุณ",
         tone: "paper",
-        art: { src: "/scrapbook/xmas/event/backdrop.png", fit: "cover", className: "art-scene" },
+        arts: [
+          { src: "/scrapbook/journal/xmas-event-landscape.png", fit: "contain", cls: "a-land" },
+          { src: "/scrapbook/journal/xmas-present-closed.png", fit: "contain", cls: "a-present" },
+        ],
         stat: { value: 3, unit: "แบบให้เลือกเล่น" },
         cta: "เข้าเทศกาล",
       },
@@ -65,7 +69,7 @@ const CATEGORIES: Category[] = [
         desc: "ฝากคำอวยพรไว้บนต้นไม้",
         note: "ทุกลูกบอลมีความหมาย",
         tone: "green",
-        art: { src: "/scrapbook/journal/tree-glow.webp", fit: "cover", className: "art-tree" },
+        arts: [{ src: "/scrapbook/journal/tree-glow.webp", fit: "contain", cls: "a-tree" }],
         cta: "แต่งต้นไม้",
       },
       {
@@ -73,10 +77,13 @@ const CATEGORIES: Category[] = [
         href: "/create/xmas?mode=booth",
         tag: "เก็บความทรงจำ",
         title: "บูธคริสต์มาส",
-        desc: "ถ่าย 4 ช็อต แต่งกรอบและสติกเกอร์",
+        desc: "ถ่าย 4 ช็อต\nแต่งกรอบและสติกเกอร์",
         note: "เก็บรอยยิ้มไว้ด้วยกัน",
         tone: "paper",
-        art: { src: "/scrapbook/xmas/event/booth.png", fit: "contain" },
+        arts: [
+          { src: "/scrapbook/journal/booth-photo-strip.png", fit: "contain", cls: "a-strip" },
+          { src: "/scrapbook/journal/booth-journal.png", fit: "contain", cls: "a-booth" },
+        ],
         cta: "เข้าบูธ",
       },
       {
@@ -84,10 +91,10 @@ const CATEGORIES: Category[] = [
         href: "/create/xmas?mode=globe",
         tag: "ส่งความรู้สึกดี",
         title: "กล่องของขวัญ",
-        desc: "ซ่อนข้อความไว้กับลูกแก้วหิมะ",
+        desc: "ซ่อนข้อความไว้\nกับลูกแก้วหิมะ",
         note: "เปิดแล้วเจอความรู้สึกดี",
         tone: "paper",
-        art: { src: "/scrapbook/xmas/event/gift.png", fit: "contain" },
+        arts: [{ src: "/scrapbook/journal/gift-globe-journal.png", fit: "contain", cls: "a-globe" }],
         cta: "ห่อของขวัญ",
       },
     ],
@@ -114,16 +121,11 @@ function Deco({ src, width, height, className }: { src: string; width: number; h
   return <Image src={src} alt="" width={width} height={height} sizes="160px" aria-hidden="true" className={`deco ${className}`} />;
 }
 
-const ART_SIZES: Record<Tone, string> = {
-  night: "(max-width: 999px) 96vw, 60vw",
-  green: "(max-width: 999px) 96vw, 36vw",
-  paper: "(max-width: 699px) 80vw, 36vw",
-};
+const ART_SIZES = "(max-width: 699px) 60vw, (max-width: 999px) 40vw, 36vw";
 
 function CardView({ card, counts }: { card: Card; counts: Record<string, number> }) {
   const stat = card.stat;
   const value = stat ? (stat.counter ? counts[stat.counter] : stat.value) : undefined;
-  const { art } = card;
   return (
     <article className={`jcard jcard--${card.tone}`} data-card={card.id}>
       <div className="jcard-face">
@@ -146,8 +148,12 @@ function CardView({ card, counts }: { card: Card; counts: Record<string, number>
             {card.cta} <i>→</i>
           </span>
         </div>
-        <div className={`jcard-art${art.className ? ` ${art.className}` : ""}`}>
-          <Image src={art.src} alt="" fill sizes={ART_SIZES[card.tone]} aria-hidden="true" className={`jphoto jphoto--${art.fit}`} />
+        <div className="jcard-art" aria-hidden="true">
+          {card.arts.map(art => (
+            <span key={art.src} className={`art ${art.cls}`}>
+              <Image src={art.src} alt="" fill sizes={card.tone === "night" ? "(max-width: 999px) 96vw, 60vw" : ART_SIZES} className={`jphoto jphoto--${art.fit}`} />
+            </span>
+          ))}
         </div>
       </div>
       {card.clip ? <Deco src="/scrapbook/journal/paperclip-brass.png" width={220} height={520} className="deco-clip" /> : null}
@@ -160,7 +166,7 @@ export default async function HomePage() {
   const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 
   return (
-    <div className="journal">
+    <div className={`journal ${homeFontClass}`}>
       <SiteHeader />
       <main id="main-content" className="journal-main">
         <section className="intro paper-strip" style={rise(0)} aria-label="แนะนำ">
