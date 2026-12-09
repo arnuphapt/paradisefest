@@ -87,6 +87,14 @@ for(const [w,h] of [[1440,900],[1024,768],[390,844]]){
   }
   const chips=await rect(p,'.xmas-mode-chip');ok(chips.every(r=>Math.abs(r.h-chips[0].h)<2||w<700)&&chips.every(r=>r.h>=44),'chips >=44px, equal row',JSON.stringify(chips.map(r=>Math.round(r.h))));
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow (switcher)');
+  // home deep links: ?mode=<valid> skips the scene picker; invalid/missing keeps it
+  for(const m of ['tree','booth','globe']){
+    await p.goto(base+'/create/xmas?mode='+m);await p.locator('.creator-workspace').waitFor();
+    ok(await p.locator('.xmas-scene-picker').count()===0,'?mode='+m+' skips scene picker');
+    ok(await p.evaluate(()=>JSON.parse(document.querySelector('input[name=payload]').value).mode)===m,'?mode='+m+' payload mode');
+    ok(await p.locator(`.xmas-modes-compact input[value="${m}"]`).isChecked(),'?mode='+m+' compact chip checked');
+  }
+  await p.goto(base+'/create/xmas?mode=zzz');await p.locator('.xmas-scene-picker').waitFor();ok(await p.locator('.creator-workspace').count()===0,'?mode=zzz keeps scene picker');
   // mouse-click pick on a fresh load
   await p.goto(base+'/create/xmas');await p.locator('.xmas-scene-picker').waitFor();await eager(p);
   await p.locator('.xmas-scene-option').nth(2).click();await p.waitForTimeout(rm==='reduce'?300:100);if(rm!=='reduce')await settle(p);

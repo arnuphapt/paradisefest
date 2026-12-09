@@ -17,7 +17,7 @@ async function screen(p,name){
  await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(120);await p.screenshot({path:path.join(out,name+'.png'),fullPage:true,animations:'disabled'});
 }
 try{
- await page.goto(base);await page.locator('.mount').first().waitFor();await screen(page,'home-desktop');checks.push('home: catalogue renders');
+ await page.goto(base);await page.locator('.jcard').first().waitFor();await screen(page,'home-desktop');checks.push('home: catalogue renders');
  for(const type of features){
   await page.goto(base+'/create/'+type);await page.locator('.activity-step-nav').waitFor();
   if(type==='xmas'){await page.click('input[name="xmas-mode"][value="globe"]');await page.locator('input[maxlength="40"]').fill('สุขสันต์วันคริสต์มาส');}
@@ -42,7 +42,7 @@ try{
  }
  {const r=await page.goto(base+'/create/krathong');assert(r.ok());await page.waitForTimeout(500);const g=await page.goto(base+'/g/qa-krathong');assert(g.ok());await page.getByRole('heading',{name:'กระทงลอยมาหาคุณ'}).waitFor({timeout:20000});checks.push('krathong: create page and recipient reveal load');console.log('CHECK '+checks.at(-1));}
  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});const mp=await mobile.newPage();mp.on('pageerror',e=>errors.push(e.message));
- await mp.goto(base);await mp.locator('.mount').first().waitFor();await screen(mp,'home-mobile');
+ await mp.goto(base);await mp.locator('.jcard').first().waitFor();await screen(mp,'home-mobile');
  for(const type of features){await mp.goto(base+'/create/'+type);await mp.locator('.activity-step-nav').waitFor();if(type==='xmas')await mp.click('input[name="xmas-mode"][value="globe"]');await settled(mp,type);assert(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await mp.locator('.activity-preview-toggle').click();assert(await mp.locator('.activity-gift-note').isVisible());await screen(mp,type+'-mobile');checks.push(type+': mobile no horizontal overflow');}
  await mp.goto(base+'/create/xmas');await mp.click('input[name="xmas-mode"][value="globe"]');await settled(mp,'xmas');await mp.locator('.activity-step-actions button').last().click();await mp.locator('.activity-note-fields input').nth(0).fill('คนที่คิดถึง');await mp.locator('.activity-note-fields input').nth(1).fill('สุขสันต์วันเกิด');await mp.locator('.activity-note-fields textarea').fill('ขอให้มีความสุขในทุกวัน');await mp.locator('input[autocomplete="given-name"]').fill('ผู้ส่งทดสอบ');await mp.locator('.activity-step-actions button').last().click();assert((await mp.locator('.activity-gift-note').innerText()).includes('ขอให้มีความสุขในทุกวัน'));await screen(mp,'xmas-mobile-note-before-send');
  {

@@ -1,175 +1,228 @@
 import Image from "next/image";
-import type { CSSProperties } from "react";
 import Link from "next/link";
-import { GiftVisual, Scrap, scrapFor } from "@/components/gift-visual";
-import { Tape } from "@/components/tape";
+import type { CSSProperties } from "react";
 import { SiteHeader } from "@/components/site-header";
-import { FEATURES, type FeatureType } from "@/lib/features";
 import { getGiftCounts } from "@/lib/gifts";
-import { art } from "@/lib/season";
 
-// Catalogue order; any feature not listed here (a 5th tile and beyond) follows in FEATURES order.
-const cardOrder: string[] = ["krathong", "xmas"];
-const labels: Record<FeatureType, { title: string; action: string; pitch: string; bullets: readonly string[] }> = {
-  krathong: {
-    title: "ลอยกระทง",
-    action: "ลองแต่งกระทง",
-    pitch: "แต่งกระทง เขียนคำอธิษฐาน แล้วปล่อยให้ลอยไปตามน้ำ",
-    bullets: [
-      "เลือกแบบกระทงและดอกไม้ตกแต่งได้ตามใจ",
-      "เขียนคำอธิษฐานพร้อมชื่อผู้ส่ง",
-      "ลอยลงแม่น้ำออนไลน์ไปกับกระทงของคนอื่น",
+type Tone = "night" | "green" | "paper";
+type Art = { src: string; fit: "cover" | "contain"; className?: string };
+type Stat = { unit: string; value?: number; counter?: "krathong" };
+type Card = {
+  id: string;
+  href: string;
+  tag: string;
+  title: string;
+  desc: string;
+  tone: Tone;
+  art: Art;
+  cta: string;
+  stat?: Stat;
+  note?: string;
+  clip?: boolean;
+};
+type Category = { id: string; title: string; cards: Card[] };
+
+/* Add a category (e.g. "เกม") by appending to this list; a category with no cards does not render. */
+const CATEGORIES: Category[] = [
+  {
+    id: "events",
+    title: "อีเวนต์",
+    cards: [
+      {
+        id: "krathong",
+        href: "/create/krathong",
+        tag: "เล่นด้วยกัน",
+        title: "ลอยกระทง",
+        desc: "แต่งกระทง เขียนคำอธิษฐาน แล้วลอยไปด้วยกัน",
+        tone: "night",
+        art: { src: "/scrapbook/gifts/krathong.png", fit: "cover" },
+        stat: { counter: "krathong", unit: "กระทงที่ลอยแล้ว" },
+        cta: "ลอยกระทง",
+        clip: true,
+      },
+      {
+        id: "xmas",
+        href: "/create/xmas",
+        tag: "เทศกาล",
+        title: "คริสต์มาส",
+        desc: "เลือกความสุขในแบบของคุณ",
+        tone: "paper",
+        art: { src: "/scrapbook/xmas/event/backdrop.png", fit: "cover", className: "art-scene" },
+        stat: { value: 3, unit: "แบบให้เลือกเล่น" },
+        cta: "เข้าเทศกาล",
+      },
     ],
   },
-  xmas: {
-    title: "ของขวัญคริสต์มาส",
-    action: "ลองแต่งของขวัญ",
-    pitch: "ห่อกล่อง ผูกโบว์ แล้วรอให้เขาแกะดูลูกแก้วหิมะ",
-    bullets: [
-      "เลือกฉากในลูกแก้ว สีฐาน และสีหิมะ",
-      "เลือกกระดาษห่อ สีริบบิ้น และโบว์",
-      "ส่งเป็นลิงก์ให้เขาแกะกล่องและเขย่าลูกแก้ว",
+  {
+    id: "gifts",
+    title: "ของขวัญ",
+    cards: [
+      {
+        id: "tree",
+        href: "/create/xmas?mode=tree",
+        tag: "ส่งให้คนพิเศษ",
+        title: "ต้นคริสต์มาส",
+        desc: "ฝากคำอวยพรไว้บนต้นไม้",
+        note: "ทุกลูกบอลมีความหมาย",
+        tone: "green",
+        art: { src: "/scrapbook/journal/tree-glow.webp", fit: "cover", className: "art-tree" },
+        cta: "แต่งต้นไม้",
+      },
+      {
+        id: "booth",
+        href: "/create/xmas?mode=booth",
+        tag: "เก็บความทรงจำ",
+        title: "บูธคริสต์มาส",
+        desc: "ถ่าย 4 ช็อต แต่งกรอบและสติกเกอร์",
+        note: "เก็บรอยยิ้มไว้ด้วยกัน",
+        tone: "paper",
+        art: { src: "/scrapbook/xmas/event/booth.png", fit: "contain" },
+        cta: "เข้าบูธ",
+      },
+      {
+        id: "globe",
+        href: "/create/xmas?mode=globe",
+        tag: "ส่งความรู้สึกดี",
+        title: "กล่องของขวัญ",
+        desc: "ซ่อนข้อความไว้กับลูกแก้วหิมะ",
+        note: "เปิดแล้วเจอความรู้สึกดี",
+        tone: "paper",
+        art: { src: "/scrapbook/xmas/event/gift.png", fit: "contain" },
+        cta: "ห่อของขวัญ",
+      },
     ],
   },
-};
-
-const XMAS_MODES = [
-  { id: "globe", label: "กล่องของขวัญ + ลูกแก้วหิมะ", img: "/scrapbook/xmas/options/globe.png", live: true },
-  { id: "tree", label: "ต้นคริสต์มาส", img: "/scrapbook/xmas/options/tree.png", live: true },
-  { id: "booth", label: "บูธคริสต์มาส", img: "/scrapbook/xmas/options/booth.png", live: true },
-] as const;
-
-// Catalogue photos in /public/scrapbook/gifts/<type>.png (1536x1024). z = zoom inside the mount so the subject fills the frame, o = zoom origin (the subject centre).
-// A type missing here falls back to GiftVisual; a new photo with no entry here zooms 1.5 around the centre.
-const photos: Record<string, { z: number; o: string }> = {
-  krathong: { z: 1.3, o: "47% 55%" },
-  xmas: { z: 1.3, o: "50% 55%" },
-};
-
-const questions = [
-  { question: "ตอนนี้เริ่มเล่นอะไรได้บ้าง?", answer: "มีกระทงลอยออนไลน์ และของขวัญคริสต์มาสที่ห่อกล่องผูกโบว์พร้อมลูกแก้วหิมะ เลือกแบบที่ชอบแล้วแต่งให้เป็นของคุณได้เลย" },
-  { question: "ต้องโหลดแอปไหม?", answer: "ไม่ต้องโหลด เปิดในเบราว์เซอร์ได้เลย ใช้ได้ทั้งมือถือ แท็บเล็ต และคอมพิวเตอร์" },
-  { question: "ลองดูแบบที่คนรับจะเห็นได้ไหม?", answer: "ได้ ในหน้าแต่งของขวัญ ตัวอย่างจะเปลี่ยนตามที่เลือก และแสดงแบบที่คนรับเห็น ดูให้พอใจก่อนค่อยกดสร้างลิงก์" },
-  { question: "สร้างลิงก์ของขวัญของตัวเองได้หรือยัง?", answer: "ของขวัญที่ติดป้ายพร้อมให้เล่น สร้างได้ทั้งลิงก์และ QR Code แต่งให้พอใจแล้วใส่ชื่อผู้ส่งก่อนสร้างลิงก์" },
 ];
 
-function orderIndex(type: string) {
-  const i = cardOrder.indexOf(type);
-  return i === -1 ? cardOrder.length : i;
+const FAQ = [
+  { question: "ต้องโหลดแอปไหม?", answer: "ไม่ต้อง เปิดในเบราว์เซอร์ได้เลย ใช้ได้ทั้งมือถือ แท็บเล็ต และคอมพิวเตอร์" },
+  { question: "ดูแบบที่คนรับเห็นได้ไหม?", answer: "ได้ ดูตัวอย่างก่อนสร้างลิงก์ ในหน้าแต่งของขวัญตัวอย่างจะเปลี่ยนตามที่เลือก" },
+  { question: "มีค่าใช้จ่ายไหม?", answer: "ใช้ฟรี สร้างได้ทั้งลิงก์และ QR Code แต่งให้พอใจแล้วใส่ชื่อผู้ส่งก่อนสร้างลิงก์" },
+  {
+    question: "ตอนนี้มีอะไรให้เล่นบ้าง?",
+    answer: "มีลอยกระทงออนไลน์ และของขวัญคริสต์มาส 3 แบบ ได้แก่ ต้นคริสต์มาส บูธถ่ายรูป และกล่องของขวัญพร้อมลูกแก้วหิมะ เลือกแบบที่ชอบแล้วแต่งให้เป็นของคุณได้เลย",
+  },
+];
+
+const NAV = [
+  { label: "อีเวนต์", href: "#events" },
+  { label: "ของขวัญ", href: "#gifts" },
+  { label: "คำถาม", href: "#faq" },
+];
+
+function Deco({ src, width, height, className }: { src: string; width: number; height: number; className: string }) {
+  return <Image src={src} alt="" width={width} height={height} sizes="160px" aria-hidden="true" className={`deco ${className}`} />;
 }
 
-const Heart = () => <svg className="faq-heart" aria-hidden="true" viewBox="0 0 16 16"><path d="M8 13.6C3.6 10.4 2 8 2 5.9 2 4.2 3.2 3 4.8 3c1.2 0 2.3.7 3.2 2 .9-1.3 2-2 3.2-2C12.8 3 14 4.2 14 5.9c0 2.1-1.6 4.5-6 7.7z" /></svg>;
+const ART_SIZES: Record<Tone, string> = {
+  night: "(max-width: 999px) 96vw, 60vw",
+  green: "(max-width: 999px) 96vw, 36vw",
+  paper: "(max-width: 699px) 80vw, 36vw",
+};
+
+function CardView({ card, counts }: { card: Card; counts: Record<string, number> }) {
+  const stat = card.stat;
+  const value = stat ? (stat.counter ? counts[stat.counter] : stat.value) : undefined;
+  const { art } = card;
+  return (
+    <article className={`jcard jcard--${card.tone}`} data-card={card.id}>
+      <div className="jcard-face">
+        <div className="jcard-body">
+          <span className="jtag">{card.tag}</span>
+          <h3>
+            <Link href={card.href} className="jcard-link">
+              {card.title}
+            </Link>
+          </h3>
+          <p className="jdesc">{card.desc}</p>
+          {value ? (
+            <p className="jstat">
+              <strong>{value.toLocaleString("th-TH")}</strong>
+              <span>{stat!.unit}</span>
+            </p>
+          ) : null}
+          {card.note ? <p className="jnote">{card.note}</p> : null}
+          <span className="jcta" aria-hidden="true">
+            {card.cta} <i>→</i>
+          </span>
+        </div>
+        <div className={`jcard-art${art.className ? ` ${art.className}` : ""}`}>
+          <Image src={art.src} alt="" fill sizes={ART_SIZES[card.tone]} aria-hidden="true" className={`jphoto jphoto--${art.fit}`} />
+        </div>
+      </div>
+      {card.clip ? <Deco src="/scrapbook/journal/paperclip-brass.png" width={220} height={520} className="deco-clip" /> : null}
+    </article>
+  );
+}
 
 export default async function HomePage() {
   const counts = await getGiftCounts();
-  const features = [...FEATURES].sort((a, b) => orderIndex(a.type) - orderIndex(b.type));
+  const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 
-  function spread(feature: (typeof FEATURES)[number], i: number) {
-    const type = feature.type;
-    const copy = labels[type];
-    const count = counts[type] ?? 0;
-    const photo = photos[type];
-    const mirror = i % 2 === 1;
-    return (
-      <article key={type} className={`spread spread--${type}${mirror ? " spread--mirror" : ""}`}>
-        <div className="spread-photo">
-          <Link href={`/create/${type}`} tabIndex={-1} aria-hidden="true" style={{ "--n": i } as CSSProperties} className="mount mount--corners">
-            <Scrap color={scrapFor(type) ?? "green"} className="mount-scrap" />
-            <div className="mount-frame">
-              <div className="mount-photo" style={photo ? { "--z": photo.z, "--o": photo.o } as CSSProperties : undefined}>
-                {photo
-                  ? <Image src={`/scrapbook/gifts/${type}.png`} alt="" width={1536} height={1024} sizes="(min-width: 1000px) 45vw, (min-width: 700px) 48vw, 90vw" className="mount-img" />
-                  : <GiftVisual type={type} />}
-              </div>
-              {i === 0 ? <Image src={art("paperclip")} alt="" width={1024} height={1536} sizes="48px" className="clip mount-clip" aria-hidden="true" /> : null}
-              <Tape color={i % 2 ? "pink" : "yellow"} className="tape-tc" />
+  return (
+    <div className="journal">
+      <SiteHeader />
+      <main id="main-content" className="journal-main">
+        <section className="intro paper-strip" style={rise(0)} aria-label="แนะนำ">
+          <Deco src="/scrapbook/journal/dried-flowers.png" width={700} height={900} className="deco-flowers" />
+          <Deco src="/scrapbook/journal/washi-rose.png" width={520} height={140} className="deco-washi" />
+          <p className="intro-line">
+            ของขวัญและอีเวนต์เล็ก ๆ ที่ชวนให้รู้สึกดี
+            <Image src="/scrapbook/journal/doodle-heart.png" alt="" width={420} height={160} sizes="320px" aria-hidden="true" className="intro-doodle" />
+          </p>
+          <Deco src="/scrapbook/journal/postmark.png" width={520} height={260} className="deco-postmark" />
+          <Deco src="/scrapbook/journal/stamp-flower.png" width={420} height={520} className="deco-stamp" />
+        </section>
+
+        {CATEGORIES.filter(cat => cat.cards.length > 0).map((cat, i) => (
+          <section key={cat.id} id={cat.id} className="cat" style={rise(i + 1)} aria-labelledby={`${cat.id}-title`}>
+            <div className="cat-head">
+              <h2 id={`${cat.id}-title`}>{cat.title}</h2>
+              <span className="cat-rule" aria-hidden="true" />
             </div>
-          </Link>
-        </div>
-
-        <div className="spread-notes">
-          <h3>{copy.title}</h3>
-          <p className="spread-pitch">{copy.pitch}</p>
-          <ul className="spread-bullets">
-            {copy.bullets.map(line => <li key={line}><Heart /><span>{line}</span></li>)}
-          </ul>
-
-          {type === "xmas" ? (
-            <div className="xmas-polaroids" aria-label="รูปแบบของขวัญคริสต์มาส">
-              {XMAS_MODES.map(m => m.live ? (
-                <Link key={m.id} href="/create/xmas" className="polaroid-mini">
-                  <span className="polaroid-mini-frame">
-                    <Image src={m.img} alt="" width={240} height={160} sizes="(min-width: 700px) 140px, 28vw" />
-                  </span>
-                  <span className="polaroid-mini-cap">{m.label}</span>
-                </Link>
-              ) : (
-                <div key={m.id} className="polaroid-mini polaroid-mini--soon">
-                  <span className="polaroid-mini-frame">
-                    <Image src={m.img} alt="" width={240} height={160} sizes="(min-width: 700px) 140px, 28vw" />
-                    <span className="polaroid-soon-tag">เร็ว ๆ นี้</span>
-                  </span>
-                  <span className="polaroid-mini-cap">{m.label}</span>
-                </div>
+            <div className="cat-grid" data-cat={cat.id}>
+              {cat.cards.map(card => (
+                <CardView key={card.id} card={card} counts={counts} />
               ))}
             </div>
-          ) : null}
+          </section>
+        ))}
 
-          <div className="spread-actions">
-            <Link href={`/create/${type}`} className="sticker sticker--primary sticker--md">{copy.action}</Link>
-            {count > 0 ? (
-              <span className="gift-status">ส่งต่อแล้ว <strong className="font-semibold tabular-nums">{count.toLocaleString("th-TH")}</strong> ชิ้น</span>
-            ) : null}
+        <section id="faq" className="cat faq" style={rise(CATEGORIES.length + 1)} aria-labelledby="faq-title">
+          <div className="cat-head">
+            <h2 id="faq-title">คำถามเล็ก ๆ</h2>
+            <span className="cat-rule" aria-hidden="true" />
           </div>
-        </div>
-      </article>
-    );
-  }
-
-  return <>
-    <SiteHeader />
-    <main id="main-content" className="album-stack">
-      <section className="album album-hero" style={{ "--i": 0 } as CSSProperties} aria-labelledby="home-title">
-        <Scrap color="red" className="hero-scrap hero-scrap--red" />
-        <Scrap color="green" className="hero-scrap hero-scrap--green" />
-        <Scrap color="blue" className="hero-scrap hero-scrap--plaid" />
-        <div className="hero-card-wrap">
-          <div className="hero-card">
-            <h1 id="home-title">ส่ง<mark>ความรู้สึกดี ๆ</mark><br />ที่คุณทำเองกับมือ</h1>
-            <span className="hero-rule" aria-hidden="true" />
-            <p>ของขวัญออนไลน์ชิ้นเล็ก ๆ สำหรับ<span className="wavy">คนสำคัญของคุณ</span></p>
-            <Link href="#activities" className="sticker sticker--primary sticker--lg">เลือกของขวัญ</Link>
+          <Deco src="/scrapbook/journal/ticket-sage.png" width={520} height={300} className="deco-ticket" />
+          <div className="faq-grid">
+            {FAQ.map((item, i) => (
+              <details key={item.question} className="faq-card paper-strip" open={i === 0}>
+                <summary>
+                  <span>{item.question}</span>
+                  <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
+                    <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
           </div>
-        </div>
-        <Image src={art("dried-flowers-a")} alt="" width={1024} height={1536} sizes="110px" className="hero-art hero-art--sprig" aria-hidden="true" />
-        <Image src={art("daisy")} alt="" width={1254} height={1254} sizes="130px" className="hero-art hero-art--daisy" aria-hidden="true" />
-        <Tape color="yellow" className="hero-tape hero-tape--a" />
-        <Tape color="blue" className="hero-tape hero-tape--b" />
-      </section>
-
-      <section id="activities" className="album album-catalogue" style={{ "--i": 1 } as CSSProperties} aria-labelledby="catalogue-title">
-        <h2 id="catalogue-title" className="catalogue-title">
-          <span className="title-text">เลือกของขวัญ</span>
-          <svg className="doodle title-sprig" viewBox="0 0 120 40" aria-hidden="true">
-            <path d="M24 21C12 10 6 16 10 22c3 5 11 1 14-1 3-2 11-9 14-4s-6 10-14 4" stroke="var(--tomato-ink)" strokeWidth="2.2" />
-            <path d="M24 21c-4 6-8 11-13 14m13-14c5 6 10 10 16 13" stroke="var(--tomato-ink)" strokeWidth="2.2" />
-            <path d="M38 20q30-5 72-8M50 18l-5-7m5 7-3 7m17-9-5-8m5 8-3 7m17-8-5-8m5 8-3 7m17-9-5-7m5 7-3 7m15-8-4-6m4 6-2 6" stroke="#2f5a3a" strokeWidth="2" />
-          </svg>
-        </h2>
-        <div className="spreads">{features.map((f, i) => spread(f, i))}</div>
-      </section>
-
-      <div className="album album-help" style={{ "--i": 2 } as CSSProperties}>
-        <section className="faq-sheet" aria-labelledby="faq-title">
-          <h2 id="faq-title" className="faq-title">คำถามที่น่าจะมีคนถาม</h2>
-          <div className="faq-list">{questions.map(item => <details key={item.question}>
-            <summary><span className="faq-q"><Heart />{item.question}</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
-            <p>{item.answer}</p>
-          </details>)}</div>
         </section>
-      </div>
+      </main>
 
-      <footer className="album-footer"><Link href="/" className="footer-wordmark">paradisefest</Link><span>ทำเอง ส่งให้คนที่รัก</span></footer>
-    </main>
-  </>;
+      <footer className="journal-footer paper-strip">
+        <Link href="/" className="footer-mark" aria-label="paradisefest หน้าหลัก">
+          paradisefest
+        </Link>
+        <nav aria-label="ลิงก์ท้ายหน้า" className="footer-links">
+          {NAV.map(n => (
+            <Link key={n.href} href={n.href}>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <span className="footer-year">2026</span>
+      </footer>
+    </div>
+  );
 }

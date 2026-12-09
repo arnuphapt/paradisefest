@@ -17,7 +17,7 @@ const snap=()=>{
     bodyOutline:getComputedStyle(document.body).outlineStyle,hiddenRoutes:hidden,
     h1Font:(()=>{const h=[...document.querySelectorAll('h1')].find(vis);return h?getComputedStyle(h).fontFamily.slice(0,30):null})()};
 };
-const exp={base:r=>r.paper==='#fdfdfb'&&r.wrappersVisible===0&&r.xmasImgsVisible===0&&r.bodyOutline==='none',xmas:r=>r.paper==='#f6efe0'&&r.wrappersVisible>=1};
+const exp={base:r=>r.paper==='#fdfdfb'&&r.wrappersVisible===0&&(r.xmasImgsVisible===0||r.path==='/')&&r.bodyOutline==='none',xmas:r=>r.paper==='#f6efe0'&&r.wrappersVisible>=1};
 const results=[];let fails=0;
 function rec(label,r,kind){const ok=exp[kind](r);if(!ok)fails++;results.push({label,kind,ok,...r});console.log((ok?'OK  ':'FAIL')+' '+label+' expect='+kind+' '+JSON.stringify(r));}
 const pages=[['home','/', 'base'],['create/krathong','/create/krathong','base'],['g/krathong','/g/qa-krathong','base'],['not-found','/zzz-nope','base'],['dev/ui','/dev/ui','base'],['create/xmas','/create/xmas','xmas'],['g/globe','/g/qa-xmas','xmas'],['g/booth','/g/qa-xmas-booth','xmas'],['g/tree','/g/qa-xmas-tree','xmas']];
@@ -41,19 +41,19 @@ for(const w of [1440,390]){
   const ctx=await browser.newContext({viewport:{width:w,height:900},reducedMotion:'reduce'});
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push('nav '+w+' '+e.message));
   const hop=async(label,kind)=>{await p.waitForTimeout(700);rec(`nav${w} ${label}`,await p.evaluate(snap),kind);};
-  await p.goto(base+'/');await p.locator('.mount:visible').first().waitFor();await hop('home (initial)','base');
+  await p.goto(base+'/');await p.locator('.jcard:visible').first().waitFor();await hop('home (initial)','base');
   await p.evaluate(()=>window.__marker=1);
   // click-through to xmas
   await p.locator('a[href="/create/xmas"]:visible').first().click();await p.locator('.xmas-scene-picker:visible').waitFor();await hop('home -> /create/xmas (link click)','xmas');
   console.log('  full reload? marker kept:',await p.evaluate(()=>window.__marker===1));
-  await p.locator('.site-wordmark:visible').click();await p.locator('.mount:visible').first().waitFor();await hop('xmas -> home (wordmark click)','base');
+  await p.locator('.site-wordmark:visible').click();await p.locator('.jcard:visible').first().waitFor();await hop('xmas -> home (wordmark click)','base');
   await p.locator('a[href="/create/xmas"]:visible').first().click();await p.locator('.xmas-scene-picker:visible').waitFor();await hop('home -> /create/xmas again','xmas');
-  await p.goBack();await p.locator('.mount:visible').first().waitFor();await hop('history back -> home','base');
+  await p.goBack();await p.locator('.jcard:visible').first().waitFor();await hop('history back -> home','base');
   await p.goForward();await p.locator('.xmas-scene-picker:visible').waitFor();await hop('history forward -> /create/xmas','xmas');
-  await p.goBack();await p.locator('.mount:visible').first().waitFor();await hop('history back -> home (2nd)','base');
+  await p.goBack();await p.locator('.jcard:visible').first().waitFor();await hop('history back -> home (2nd)','base');
   // home -> krathong -> xmas -> krathong
   await p.locator('a[href="/create/krathong"]:visible').first().click();await p.waitForURL('**/create/krathong');await hop('home -> /create/krathong (click)','base');
-  await p.goBack();await p.locator('.mount:visible').first().waitFor();
+  await p.goBack();await p.locator('.jcard:visible').first().waitFor();
   await p.locator('a[href="/create/xmas"]:visible').first().click();await p.locator('.xmas-scene-picker:visible').waitFor();
   const hasNext=await p.evaluate(()=>!!(window.next&&window.next.router));console.log('  window.next.router',hasNext);
   await p.evaluate(()=>window.next.router.push('/create/krathong'));await p.waitForURL('**/create/krathong');await hop('/create/xmas -> /create/krathong (router.push)','base');
@@ -64,9 +64,9 @@ for(const w of [1440,390]){
   await p.getByRole('button',{name:'สร้างลิงก์ของขวัญ',exact:true}).click();
   const link=p.locator('.activity-created > a');await link.waitFor({timeout:20000});
   await link.click();await p.waitForURL('**/g/qa-created-*');await p.locator('.keepsake-unbox, .activity-presentation').first().waitFor({timeout:20000});await hop('/create/xmas -> /g/<xmas> (link click)','xmas');
-  await p.locator('.site-wordmark:visible').click();await p.locator('.mount:visible').first().waitFor();await hop('/g/<xmas> -> home (wordmark)','base');
+  await p.locator('.site-wordmark:visible').click();await p.locator('.jcard:visible').first().waitFor();await hop('/g/<xmas> -> home (wordmark)','base');
   await p.goBack();await p.waitForTimeout(500);await hop('history back -> /g/<xmas>','xmas');
-  await p.goForward();await p.locator('.mount:visible').first().waitFor();await hop('history forward -> home','base');
+  await p.goForward();await p.locator('.jcard:visible').first().waitFor();await hop('history forward -> home','base');
   // /g/<xmas> -> /g/<krathong> via router.push (cross-gift hop)
   await p.evaluate(()=>window.next.router.push('/g/qa-krathong'));await p.waitForURL('**/g/qa-krathong');await p.getByRole('heading',{name:'กระทงลอยมาหาคุณ'}).waitFor({timeout:20000});await hop('home -> /g/<krathong> (router.push)','base');
   await p.evaluate(()=>window.next.router.push('/g/qa-xmas'));await p.waitForURL('**/g/qa-xmas');await p.locator('.keepsake-unbox, .activity-presentation').first().waitFor({timeout:20000});await hop('/g/<krathong> -> /g/<xmas> (router.push)','xmas');

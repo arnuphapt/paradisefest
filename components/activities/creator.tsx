@@ -11,14 +11,14 @@ import { SeasonDecor } from "@/components/season-decor";
 import { initialActivity, parseActivityPayload, type ActivityPayload, type ActivityType } from "@/lib/activities";
 import { getFeatureByType } from "@/lib/features";
 import { applyXmasMode, XmasOptions } from "./xmas-options";
-import { XmasModeScene, type XmasModeId } from "./xmas-mode-picker";
+import { XMAS_EVENT_MODES, XmasModeScene, type XmasModeId } from "./xmas-mode-picker";
 import { ActivityPresentation } from "./presentation";
 const initialState: CreateActivityState = { status: "idle" };
 const stepHeadings = ["แต่งให้เป็นของเขา", "ฝากข้อความจากใจ", "ตรวจของขวัญก่อนส่ง"];
 const stepDescriptions = ["เลือกแบบและรายละเอียด ตัวอย่างจะเปลี่ยนให้ทันที", "ใส่ชื่อและข้อความที่อยากให้เขาได้อ่าน", "ดูตัวอย่างอีกครั้ง แล้วสร้างลิงก์ของคุณ"];
-export function ActivityCreator({ type }: { type: ActivityType }) {
+export function ActivityCreator({ type, initialMode }: { type: ActivityType; initialMode?: string }) {
   const feature = getFeatureByType(type)!;
-  const [payload, setPayload] = useState(() => initialActivity()), [step, setStep] = useState(0), [sender, setSender] = useState(""), [title, setTitle] = useState(feature.name), [message, setMessage] = useState(""), [dismissed, setDismissed] = useState("");
+  const [payload, setPayload] = useState(() => { const preset = XMAS_EVENT_MODES.find(m => m.id === initialMode); return preset ? applyXmasMode(initialActivity(), preset.id) : initialActivity(); }), [step, setStep] = useState(0), [sender, setSender] = useState(""), [title, setTitle] = useState(feature.name), [message, setMessage] = useState(""), [dismissed, setDismissed] = useState("");
   const [state, action, pending] = useActionState(createActivityGift, initialState), feedback = useRef<HTMLDivElement>(null);
   useEffect(() => { if (state.status !== "idle") feedback.current?.focus(); }, [state]);
   const changed = () => { if (state.status === "success") setDismissed(state.slug); };

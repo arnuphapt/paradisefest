@@ -14,14 +14,48 @@ interface Info { k: Item["k"]; label: string; text: string; main: string; rim: s
 const TAU = Math.PI * 2;
 const GREENS = ["#195a33", "#1f6b3d", "#2b7a45", "#2f8f4e", "#3a9e57", "#4cb565", "#7fd77a"];
 const LIGHTS = ["#ffd27a", "#fff3c4", "#ff9a6b", "#ffe9a8", "#ffb3c8"];
-const PRESENTS = [{ box: "#e8412c", rib: "#f5c451" }, { box: "#f6efe2", rib: "#b3122e" }, { box: "#2f8f4e", rib: "#e8412c" }];
+const PRESENTS = [{ box: "#ff6b57", rib: "#f5c451" }, { box: "#f6efe2", rib: "#ff5c7c" }, { box: "#56d687", rib: "#ff6b57" }];
 const TILT = (9 * Math.PI) / 180;
 const pad = (n: number) => String(n).padStart(2, "0");
 const light = (hex: string) => parseInt(hex.slice(1, 3), 16) * 0.299 + parseInt(hex.slice(3, 5), 16) * 0.587 + parseInt(hex.slice(5, 7), 16) * 0.114 > 150;
-const STAR = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 4.6 : 11; return `${(12 + r * Math.cos(a)).toFixed(2)},${(12.6 + r * Math.sin(a)).toFixed(2)}`; }).join(" ");
 
 function StarSvg({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><defs><linearGradient id="xt-star-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6d1" /><stop offset=".5" stopColor="#f5c451" /><stop offset="1" stopColor="#c98a1c" /></linearGradient></defs><polygon points={STAR} fill="url(#xt-star-g)" stroke="#5a3515" strokeWidth="1" strokeLinejoin="round" /></svg>;
+  return (
+    <svg className={className} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="xt-star-core" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".3" stopColor="#fff3c4" stopOpacity=".9" />
+          <stop offset=".65" stopColor="#f5c451" stopOpacity=".35" />
+          <stop offset="1" stopColor="#f5c451" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="xt-star-stroke" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff6d6" />
+          <stop offset=".5" stopColor="#f5c451" />
+          <stop offset="1" stopColor="#ffd27a" />
+        </linearGradient>
+      </defs>
+      <circle cx="16" cy="16" r="14" fill="url(#xt-star-core)" />
+      <g stroke="#fff3c4" strokeLinecap="round" opacity=".75">
+        <line x1="16" y1="1.5" x2="16" y2="30.5" strokeWidth="1" />
+        <line x1="1.5" y1="16" x2="30.5" y2="16" strokeWidth="1" />
+        <line x1="6.5" y1="6.5" x2="25.5" y2="25.5" strokeWidth=".7" opacity=".65" />
+        <line x1="25.5" y1="6.5" x2="6.5" y2="25.5" strokeWidth=".7" opacity=".65" />
+      </g>
+      <polygon
+        points="16,4.5 18.8,12.2 27,12.5 20.5,17.5 22.8,25.5 16,20.8 9.2,25.5 11.5,17.5 5,12.5 13.2,12.2"
+        fill="#fff3c422"
+        stroke="url(#xt-star-stroke)"
+        strokeWidth="1.35"
+        strokeLinejoin="round"
+      />
+      <circle cx="16" cy="16" r="2.2" fill="#fffdf5" />
+      <circle cx="6.5" cy="9" r=".9" fill="#fff3c4" opacity=".85" />
+      <circle cx="25.5" cy="8.5" r=".8" fill="#ffd27a" opacity=".8" />
+      <circle cx="24.5" cy="24" r=".85" fill="#fff3c4" opacity=".75" />
+      <circle cx="7.5" cy="23.5" r=".75" fill="#ffd27a" opacity=".7" />
+    </svg>
+  );
 }
 function GiftSvg({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="10" width="18" height="11" rx="1.5" fill="#f6efe2" /><rect x="2" y="7" width="20" height="4" rx="1.2" fill="#fff" /><rect x="10.7" y="7" width="2.6" height="14" fill="#b3122e" /><path d="M12 7c-1-3-5-4-5-1.6C7 7 10 7 12 7zm0 0c1-3 5-4 5-1.6C17 7 14 7 12 7z" fill="none" stroke="#b3122e" strokeWidth="1.6" strokeLinejoin="round" /></svg>;
@@ -33,7 +67,7 @@ function Band({ info }: { info: Info }) {
   </div>;
 }
 function Face({ num }: { num: string }) {
-  return <span className="xt-ball" aria-hidden="true"><i className="xt-cap" /><i className="xt-loop" /><b>{num}</b></span>;
+  return <span className="xt-ball" aria-hidden="true"><b>{num}</b></span>;
 }
 const colorVars = (c: { main: string; rim: string }) => ({ "--c-main": c.main, "--c-rim": c.rim, "--c-ink": light(c.main) ? "#3a1a10" : "#fff" }) as CSSProperties;
 
@@ -53,10 +87,10 @@ function countdownFromKey(key: string): { christmas: boolean; days: number } {
 }
 
 export function XmasTree({ tree, message, sender, recipient, variant = "contained", slug, onFacingChange }: { tree: Tree; message: string; sender: string; recipient: string; variant?: Variant; slug?: string; onFacingChange?: (index: number) => void }) {
-  const rootRef = useRef<HTMLDivElement>(null), snowRef = useRef<HTMLCanvasElement>(null), backRef = useRef<HTMLCanvasElement>(null), frontRef = useRef<HTMLCanvasElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null), snowRef = useRef<HTMLCanvasElement>(null), backRef = useRef<HTMLCanvasElement>(null), frontRef = useRef<HTMLCanvasElement>(null), overRef = useRef<HTMLCanvasElement>(null);
   const dlgRef = useRef<HTMLDialogElement>(null), cardRef = useRef<HTMLDivElement>(null), openerRef = useRef<HTMLElement | null>(null);
   const frontEls = useRef<(HTMLButtonElement | null)[]>([]), backEls = useRef<(HTMLSpanElement | null)[]>([]);
-  const suppress = useRef(false), dirty = useRef(true), nRef = useRef(tree.baubles.length), onFacingRef = useRef(onFacingChange);
+  const suppress = useRef(false), dirty = useRef(true), nRef = useRef(tree.baubles.length), bColorsRef = useRef(tree.baubles.map(b => TREE_BAUBLE_COLORS.find(x => x.id === b.color)?.main ?? TREE_BAUBLE_COLORS[0].main)), onFacingRef = useRef(onFacingChange);
   const [hover, setHover] = useState<Item | null>(null), [open, setOpen] = useState<Item | null>(null);
   const [facing, setFacing] = useState(0);
   const dayKey = useSyncExternalStore(subscribeBangkokDay, bangkokDayKey, () => null);
@@ -64,14 +98,14 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
   const titleId = useId();
 
   // after every render: counts/data may have changed, so repaint once even if idle (reduced motion)
-  useEffect(() => { nRef.current = tree.baubles.length; onFacingRef.current = onFacingChange; dirty.current = true; });
+  useEffect(() => { nRef.current = tree.baubles.length; bColorsRef.current = tree.baubles.map(b => TREE_BAUBLE_COLORS.find(x => x.id === b.color)?.main ?? TREE_BAUBLE_COLORS[0].main); onFacingRef.current = onFacingChange; dirty.current = true; });
   useEffect(() => { if (slug) void markGiftOpenedAction(slug); }, [slug]);
   useEffect(() => { if (open && dlgRef.current && !dlgRef.current.open) dlgRef.current.showModal(); }, [open]);
 
   useEffect(() => {
-    const root = rootRef.current, cvS = snowRef.current, cvB = backRef.current, cvF = frontRef.current;
-    const sx = cvS?.getContext("2d"), bx = cvB?.getContext("2d"), fx = cvF?.getContext("2d");
-    if (!root || !cvS || !cvB || !cvF || !sx || !bx || !fx) return;
+    const root = rootRef.current, cvS = snowRef.current, cvB = backRef.current, cvF = frontRef.current, cvO = overRef.current;
+    const sx = cvS?.getContext("2d"), bx = cvB?.getContext("2d"), fx = cvF?.getContext("2d"), ox = cvO?.getContext("2d");
+    if (!root || !cvS || !cvB || !cvF || !cvO || !sx || !bx || !fx || !ox) return;
     const mq = matchMedia("(prefers-reduced-motion: reduce)");
     const full = variant === "full", ct = Math.cos(TILT), st = Math.sin(TILT);
     const rnd = Math.random;
@@ -84,7 +118,7 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
     const NL = 150, lPh = Float32Array.from({ length: NL }, () => rnd() * TAU), lSp = Float32Array.from({ length: NL }, () => 1.2 + rnd() * 2.6), lC = Uint8Array.from({ length: NL }, () => Math.floor(rnd() * LIGHTS.length));
     const flakes = Array.from({ length: 160 }, () => ({ x: rnd(), y: rnd(), r: 0.8 + rnd() * 2, v: 0.02 + rnd() * 0.05, ph: rnd() * TAU, a: 0.4 + rnd() * 0.5 }));
 
-    const layers: [HTMLCanvasElement, CanvasRenderingContext2D][] = [[cvS, sx], [cvB, bx], [cvF, fx]];
+    const layers: [HTMLCanvasElement, CanvasRenderingContext2D][] = [[cvS, sx], [cvB, bx], [cvF, fx], [cvO, ox]];
     let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, th = 0, base = 0, F = 1;
     const proj = (x: number, y: number, z: number) => { const zz = z * ct - y * st, k = F / (F - zz); return { x: cx + x * k, y: cy + (y * ct + z * st) * k, z: zz, k }; };
     function layout() {
@@ -99,7 +133,7 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
       const tip = proj(0, -th / 2, 0), floor = proj(0, th / 2, base * 0.6);
       const s = root.style;
       s.setProperty("--cx", `${cx}px`); s.setProperty("--tipy", `${tip.y}px`); s.setProperty("--floory", `${floor.y + 0.03 * th}px`);
-      s.setProperty("--tt", `${th}px`); s.setProperty("--b", `${Math.max(th * 0.072, 22)}px`);
+      s.setProperty("--tt", `${th}px`); s.setProperty("--b", `${Math.max(th * 0.058, 18)}px`);
       dirty.current = true;
     }
     const ro = new ResizeObserver(layout); ro.observe(root); layout();
@@ -141,17 +175,37 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
         card.style.transform = `translate3d(${Math.max(8, x)}px,${Math.max(8, y)}px,0)`;
       }
 
-      bx!.clearRect(0, 0, W, H); fx!.clearRect(0, 0, W, H); sx!.clearRect(0, 0, W, H);
+      bx!.clearRect(0, 0, W, H); fx!.clearRect(0, 0, W, H); ox!.clearRect(0, 0, W, H); sx!.clearRect(0, 0, W, H);
       // floor light + trunk
       const fl = proj(0, th / 2, 0);
       bx!.save(); bx!.translate(cx, fl.y + 0.02 * th); bx!.scale(1, 0.2);
       const fg = bx!.createRadialGradient(0, 0, 0, 0, 0, base * 1.25); fg.addColorStop(0, "rgba(246,239,226,.3)"); fg.addColorStop(1, "rgba(246,239,226,0)");
       bx!.fillStyle = fg; bx!.beginPath(); bx!.arc(0, 0, base * 1.25, 0, TAU); bx!.fill(); bx!.restore();
-      bx!.fillStyle = "#4a2c1a"; bx!.fillRect(cx - th * 0.035, fl.y - th * 0.01, th * 0.07, th * 0.06);
+      bx!.save();
+      bx!.strokeStyle = "#9b5c26";
+      bx!.lineCap = "round";
+      bx!.lineWidth = Math.max(1.2, th * 0.005);
+      for (let k = -2; k <= 2; k++) {
+        const tx = cx + k * th * 0.009;
+        bx!.globalAlpha = 0.28 + (2 - Math.abs(k)) * 0.1;
+        bx!.beginPath();
+        bx!.moveTo(tx, fl.y - th * 0.012);
+        bx!.lineTo(tx, fl.y + th * 0.032);
+        bx!.stroke();
+      }
+      bx!.fillStyle = "#c97a34";
+      for (let k = 0; k < 7; k++) {
+        bx!.globalAlpha = 0.35 + (k % 3) * 0.15;
+        bx!.beginPath();
+        bx!.arc(cx + ((k % 3) - 1) * th * 0.012, fl.y - th * 0.006 + k * th * 0.006, Math.max(1, th * 0.004), 0, TAU);
+        bx!.fill();
+      }
+      bx!.restore();
 
       for (let i = 0; i < NN; i++) {
         const r = base * nR[i], a = nA[i] + rot, y = -th / 2 + nU[i] * th, z = r * Math.sin(a);
-        const zz = z * ct - y * st, k = F / (F - zz), c = zz < 0 ? bx! : fx!;
+        const zz = z * ct - y * st, k = F / (F - zz);
+        const c = zz < 0 ? bx! : i % 7 === 0 && zz > 0.18 * base ? ox! : fx!;
         c.globalAlpha = 0.28 + 0.72 * Math.min(1, Math.max(0, 0.5 + zz / (2 * base)));
         c.fillStyle = GREENS[nC[i]]; c.beginPath(); c.arc(cx + r * Math.cos(a) * k, cy + (y * ct + z * st) * k, (nS[i] * k) / 2, 0, TAU); c.fill();
       }
@@ -163,7 +217,7 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
         c.fillStyle = LIGHTS[lC[i]]; c.globalAlpha = (p.front ? 1 : 0.35) * tw * 0.22; c.beginPath(); c.arc(p.x, p.y, 3.5 * p.k, 0, TAU); c.fill();
         c.globalAlpha = (p.front ? 1 : 0.35) * tw; c.beginPath(); c.arc(p.x, p.y, 1 * p.k + 0.3, 0, TAU); c.fill();
       }
-      bx!.globalAlpha = fx!.globalAlpha = 1;
+      bx!.globalAlpha = fx!.globalAlpha = ox!.globalAlpha = 1;
 
       if (!reduced) {
         sx!.fillStyle = "#fff";
@@ -171,15 +225,46 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
         sx!.globalAlpha = 1;
       }
 
-      // baubles: move every frame; behind the tree = decoy on the back layer (not focusable / clickable), in front = real button
+      // baubles: draw soft additive light halo + twinkling sparkles on canvas, and position HTML hit/label elements
       const n = nRef.current; bState.length = n;
+      const orbR = Math.max(th * 0.058, 18);
       for (let i = 0; i < n; i++) {
-        const s = treeBaubleS(i, n), u = 0.08 + 0.9 * s, a = treeBaubleAngle(i, n) + rot, r = base * u * 0.97, y = -th / 2 + u * th, z = r * Math.sin(a);
+        const s = treeBaubleS(i, n), u = 0.08 + 0.9 * s, a = treeBaubleAngle(i, n) + rot, r = base * u * 0.86, y = -th / 2 + u * th + 0.022 * th, z = r * Math.sin(a);
         const zz = z * ct - y * st, k = F / (F - zz), isFront = zz >= 0;
+        const px = cx + r * Math.cos(a) * k, py = cy + (y * ct + z * st) * k;
+        const sc = k * (0.95 + 0.18 * u);
+        const c = isFront ? fx! : bx!;
+        const col = bColorsRef.current[i] ?? "#f5c451";
+        const depth = isFront ? Math.min(1, Math.max(0.35, zz / Math.max(1, r * 0.9))) : 0.35;
+        const haloR = orbR * sc * (isFront ? 1.55 : 1.05);
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        const g = c.createRadialGradient(px, py, 0, px, py, haloR);
+        g.addColorStop(0, col);
+        g.addColorStop(0.45, `${col}66`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        c.globalAlpha = isFront ? 0.42 * depth : 0.18;
+        c.fillStyle = g;
+        c.beginPath(); c.arc(px, py, haloR, 0, TAU); c.fill();
+        if (isFront) {
+          c.fillStyle = "#fff6d6";
+          for (let sp = 0; sp < 3; sp++) {
+            const ang = sp * 2.1 + i * 1.7 + (reduced ? 0 : t * 0.4);
+            const dist = orbR * sc * (0.68 + 0.14 * sp);
+            const tw = reduced ? 0.75 : 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * (2.1 + sp * 0.7) + i * 1.9 + sp));
+            c.globalAlpha = tw * 0.75 * depth;
+            c.beginPath(); c.arc(px + Math.cos(ang) * dist, py + Math.sin(ang) * dist, 1.2 * k, 0, TAU); c.fill();
+          }
+        }
+        c.restore();
+
         const f = frontEls.current[i], b = backEls.current[i]; if (!f || !b) continue;
         const el = isFront ? f : b;
-        el.style.transform = `translate3d(${(cx + r * Math.cos(a) * k).toFixed(1)}px,${(cy + (y * ct + z * st) * k).toFixed(1)}px,0) translate(-50%,-50%) scale(${(k * (1 + 0.25 * u)).toFixed(3)})`;
+        el.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) translate(-50%,-50%) scale(${sc.toFixed(3)})`;
         el.style.zIndex = String(Math.round(zz + th));
+        if (isFront) {
+          el.style.filter = depth < 0.7 ? `brightness(${(0.74 + 0.26 * (depth / 0.7)).toFixed(2)}) saturate(${(0.76 + 0.24 * (depth / 0.7)).toFixed(2)})` : "";
+        }
         if (bState[i] !== isFront) { bState[i] = isFront; f.style.visibility = isFront ? "visible" : "hidden"; b.style.visibility = isFront ? "hidden" : "visible"; }
       }
       const bestIdx = n > 0 ? facingBaubleIndex(n, rot) : 0;
@@ -248,8 +333,9 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
       <div className="xt-layer" aria-hidden="true">{tree.baubles.map((b, i) => { const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0]; return <span key={i} ref={el => { backEls.current[i] = el; }} className="xt-bauble xt-bauble--back" style={colorVars(c)}><Face num={pad(i + 1)} /></span>; })}</div>
       <canvas ref={frontRef} className="xt-cv" aria-hidden="true" />
       <div className="xt-layer">{tree.baubles.map((b, i) => { const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0]; return <button key={i} ref={el => { frontEls.current[i] = el; }} type="button" data-xt={`b:${i}`} aria-haspopup="dialog" aria-label={`ลูกบอล ${i + 1}: ${b.text}`} className={`xt-bauble${isHover("b", i) ? " is-hover" : ""}`} style={colorVars(c)} onClick={e => activate(e, { k: "b", i })}><Face num={pad(i + 1)} /></button>; })}</div>
+      <canvas ref={overRef} className="xt-cv xt-over" aria-hidden="true" />
       <button type="button" data-xt="s:0" aria-haspopup="dialog" aria-label="ดาว: จดหมาย" className={`xt-star${isHover("s", 0) ? " is-hover" : ""}`} onClick={e => activate(e, { k: "s", i: 0 })}><StarSvg className="xt-star-svg" /></button>
-      {tree.presents.length ? <div className="xt-presents">{tree.presents.map((_, i) => <button key={i} type="button" data-xt={`p:${i}`} aria-haspopup="dialog" aria-label={`ของขวัญ ${i + 1}`} className={`xt-present${isHover("p", i) ? " is-hover" : ""}`} style={{ "--pb": PRESENTS[i % 3].box, "--pr": PRESENTS[i % 3].rib } as CSSProperties} onClick={e => activate(e, { k: "p", i })}><i className="xt-p-box" /><i className="xt-p-lid" /><i className="xt-p-rib" /><i className="xt-p-bow"><i /><i /></i><i className="xt-p-tag" /></button>)}</div> : null}
+      {tree.presents.length ? <div className="xt-presents">{tree.presents.map((_, i) => <button key={i} type="button" data-xt={`p:${i}`} aria-haspopup="dialog" aria-label={`ของขวัญ ${i + 1}`} className={`xt-present${isHover("p", i) ? " is-hover" : ""}`} style={{ "--pb": PRESENTS[i % 3].box, "--pr": PRESENTS[i % 3].rib } as CSSProperties} onClick={e => activate(e, { k: "p", i })}><svg className="xt-present-svg" viewBox="0 0 160 140" aria-hidden="true" focusable="false"><ellipse cx="80" cy="134" rx="64" ry="8" fill="var(--pb)" opacity=".18" /><rect x="14" y="48" width="132" height="84" rx="7" fill="var(--pb)" fillOpacity=".07" stroke="var(--pb)" strokeWidth="2.4" /><rect x="6" y="28" width="148" height="22" rx="6" fill="var(--pb)" fillOpacity=".1" stroke="var(--pb)" strokeWidth="2.4" /><line x1="74" y1="28" x2="74" y2="132" stroke="var(--pr)" strokeWidth="2.2" /><line x1="86" y1="28" x2="86" y2="132" stroke="var(--pr)" strokeWidth="2.2" /><path d="M80 28 C64 8 42 10 46 24 C48 31 66 30 80 28 Z M80 28 C96 8 118 10 114 24 C112 31 94 30 80 28 Z" fill="var(--pr)" fillOpacity=".12" stroke="var(--pr)" strokeWidth="2.2" strokeLinejoin="round" /><circle cx="80" cy="28" r="4" fill="var(--pr)" /><g transform="translate(24 94) rotate(-8)"><rect x="0" y="0" width="28" height="20" rx="3" fill="none" stroke="#f6efe2" strokeOpacity=".7" strokeWidth="1.4" /><line x1="5" y1="7" x2="22" y2="7" stroke="#f6efe2" strokeOpacity=".55" strokeWidth="1.4" /><line x1="5" y1="13" x2="18" y2="13" stroke="#f6efe2" strokeOpacity=".55" strokeWidth="1.4" /></g></svg></button>)}</div> : null}
     </div>
     {variant === "contained" ? <p className="xt-hint" aria-hidden="true">{n} ลูกบอล · ลากเพื่อหมุน แตะเพื่ออ่าน</p> : null}
     {variant === "full" ? <>

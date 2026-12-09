@@ -6,8 +6,9 @@ export function SiteHeader() {
       <Link href="/" className="site-wordmark" aria-label="paradisefest หน้าหลัก">paradisefest</Link>
     </div>
     <nav className="site-nav" aria-label="เมนูหลัก">
-      <Link href="/#activities">เลือกของขวัญ</Link>
-      <Link href="/#faq-title">คำถามที่พบบ่อย</Link>
+      <Link href="/#events">อีเวนต์</Link>
+      <Link href="/#gifts">ของขวัญ</Link>
+      <Link href="/#faq">คำถาม</Link>
     </nav>
   </header>;
 }
