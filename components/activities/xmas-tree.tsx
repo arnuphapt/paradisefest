@@ -6,17 +6,20 @@ import { TREE_BAUBLE_COLORS, facingBaubleIndex, treeBaubleAngle, treeBaubleS, ty
 import { markGiftOpenedAction } from "@/app/g/[slug]/actions";
 
 // Canvas 2D tree with a hand-written projection (see glassy-vault/raw/paradisefest-xmas-tree/tree-design.md).
-// "full" is reserved for the recipient page (ticket 10); only the sizing differs (narrow rule, absolute fill).
-type Variant = "contained" | "full";
+// "full" is the recipient page; "editor" is the same full-screen scene inside the sender's tree editor
+// (it reserves an inset for the floating panel and has no recipient chrome).
+type Variant = "contained" | "full" | "editor";
+export interface TreeInset { r: number; b: number }
+const NO_INSET: TreeInset = { r: 0, b: 0 };
+const EDITOR_TOP = 64;
 type Item = { k: "b" | "s" | "p"; i: number };
-interface Info { k: Item["k"]; label: string; text: string; main: string; rim: string; num?: string; src?: string }
+interface Info { k: Item["k"]; label: string; text: string; main: string; rim: string; src?: string }
 
 const TAU = Math.PI * 2;
 const GREENS = ["#195a33", "#1f6b3d", "#2b7a45", "#2f8f4e", "#3a9e57", "#4cb565", "#7fd77a"];
 const LIGHTS = ["#ffd27a", "#fff3c4", "#ff9a6b", "#ffe9a8", "#ffb3c8"];
 const PRESENTS = [{ box: "#ff6b57", rib: "#f5c451" }, { box: "#f6efe2", rib: "#ff5c7c" }, { box: "#56d687", rib: "#ff6b57" }];
 const TILT = (9 * Math.PI) / 180;
-const pad = (n: number) => String(n).padStart(2, "0");
 const light = (hex: string) => parseInt(hex.slice(1, 3), 16) * 0.299 + parseInt(hex.slice(3, 5), 16) * 0.587 + parseInt(hex.slice(5, 7), 16) * 0.114 > 150;
 
 function StarSvg({ className }: { className?: string }) {
@@ -60,14 +63,17 @@ function StarSvg({ className }: { className?: string }) {
 function GiftSvg({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="10" width="18" height="11" rx="1.5" fill="#f6efe2" /><rect x="2" y="7" width="20" height="4" rx="1.2" fill="#fff" /><rect x="10.7" y="7" width="2.6" height="14" fill="#b3122e" /><path d="M12 7c-1-3-5-4-5-1.6C7 7 10 7 12 7zm0 0c1-3 5-4 5-1.6C17 7 14 7 12 7z" fill="none" stroke="#b3122e" strokeWidth="1.6" strokeLinejoin="round" /></svg>;
 }
+function BaubleSvg({ className }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="10" y="1.5" width="4" height="3.5" rx=".8" fill="#d9b45a" /><circle cx="12" cy="14" r="8.5" fill="#fff8ea" /><circle cx="9" cy="11" r="2.2" fill="#fff" opacity=".9" /></svg>;
+}
 function Band({ info }: { info: Info }) {
   return <div className="xt-band" style={{ "--c-main": info.main, "--c-rim": info.rim, "--c-ink": light(info.main) ? "#3a1a10" : "#fff" } as CSSProperties}>
-    {info.k === "s" ? <StarSvg className="xt-band-glyph" /> : info.k === "p" ? <GiftSvg className="xt-band-glyph" /> : <b className="xt-band-num">{info.num}</b>}
+    {info.k === "s" ? <StarSvg className="xt-band-glyph" /> : info.k === "p" ? <GiftSvg className="xt-band-glyph" /> : <BaubleSvg className="xt-band-glyph" />}
     <span className="xt-mini" aria-hidden="true" />
   </div>;
 }
-function Face({ num }: { num: string }) {
-  return <span className="xt-ball" aria-hidden="true"><b>{num}</b></span>;
+function Face() {
+  return <span className="xt-ball" aria-hidden="true" />;
 }
 const colorVars = (c: { main: string; rim: string }) => ({ "--c-main": c.main, "--c-rim": c.rim, "--c-ink": light(c.main) ? "#3a1a10" : "#fff" }) as CSSProperties;
 
@@ -86,11 +92,12 @@ function countdownFromKey(key: string): { christmas: boolean; days: number } {
   return { christmas: false, days };
 }
 
-export function XmasTree({ tree, message, sender, recipient, variant = "contained", slug, onFacingChange }: { tree: Tree; message: string; sender: string; recipient: string; variant?: Variant; slug?: string; onFacingChange?: (index: number) => void }) {
+export function XmasTree({ tree, message, sender, recipient, variant = "contained", slug, onFacingChange, inset = NO_INSET, faceRequest }: { tree: Tree; message: string; sender: string; recipient: string; variant?: Variant; slug?: string; onFacingChange?: (index: number) => void; inset?: TreeInset; faceRequest?: { index: number } }) {
   const rootRef = useRef<HTMLDivElement>(null), snowRef = useRef<HTMLCanvasElement>(null), backRef = useRef<HTMLCanvasElement>(null), frontRef = useRef<HTMLCanvasElement>(null), overRef = useRef<HTMLCanvasElement>(null);
   const dlgRef = useRef<HTMLDialogElement>(null), cardRef = useRef<HTMLDivElement>(null), openerRef = useRef<HTMLElement | null>(null);
   const frontEls = useRef<(HTMLButtonElement | null)[]>([]), backEls = useRef<(HTMLSpanElement | null)[]>([]);
   const suppress = useRef(false), dirty = useRef(true), nRef = useRef(tree.baubles.length), bColorsRef = useRef(tree.baubles.map(b => TREE_BAUBLE_COLORS.find(x => x.id === b.color)?.main ?? TREE_BAUBLE_COLORS[0].main)), onFacingRef = useRef(onFacingChange);
+  const insetRef = useRef(inset), layoutRef = useRef<(() => void) | null>(null), faceReqRef = useRef<number | null>(null), seenFaceReq = useRef(faceRequest);
   const [hover, setHover] = useState<Item | null>(null), [open, setOpen] = useState<Item | null>(null);
   const [facing, setFacing] = useState(0);
   const dayKey = useSyncExternalStore(subscribeBangkokDay, bangkokDayKey, () => null);
@@ -98,7 +105,10 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
   const titleId = useId();
 
   // after every render: counts/data may have changed, so repaint once even if idle (reduced motion)
-  useEffect(() => { nRef.current = tree.baubles.length; bColorsRef.current = tree.baubles.map(b => TREE_BAUBLE_COLORS.find(x => x.id === b.color)?.main ?? TREE_BAUBLE_COLORS[0].main); onFacingRef.current = onFacingChange; dirty.current = true; });
+  useEffect(() => { nRef.current = tree.baubles.length; bColorsRef.current = tree.baubles.map(b => TREE_BAUBLE_COLORS.find(x => x.id === b.color)?.main ?? TREE_BAUBLE_COLORS[0].main); onFacingRef.current = onFacingChange; dirty.current = true;
+    if (faceRequest && faceRequest !== seenFaceReq.current) { seenFaceReq.current = faceRequest; faceReqRef.current = faceRequest.index; }
+    if (insetRef.current.r !== inset.r || insetRef.current.b !== inset.b) { insetRef.current = inset; layoutRef.current?.(); }
+  });
   useEffect(() => { if (slug) void markGiftOpenedAction(slug); }, [slug]);
   useEffect(() => { if (open && dlgRef.current && !dlgRef.current.open) dlgRef.current.showModal(); }, [open]);
 
@@ -107,7 +117,7 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
     const sx = cvS?.getContext("2d"), bx = cvB?.getContext("2d"), fx = cvF?.getContext("2d"), ox = cvO?.getContext("2d");
     if (!root || !cvS || !cvB || !cvF || !cvO || !sx || !bx || !fx || !ox) return;
     const mq = matchMedia("(prefers-reduced-motion: reduce)");
-    const full = variant === "full", ct = Math.cos(TILT), st = Math.sin(TILT);
+    const full = variant === "full", editor = variant === "editor", ct = Math.cos(TILT), st = Math.sin(TILT);
     const rnd = Math.random;
 
     const NN = 2600, nU = new Float32Array(NN), nA = new Float32Array(NN), nR = new Float32Array(NN), nS = new Float32Array(NN), nC = new Uint8Array(NN);
@@ -126,16 +136,24 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
       W = root.clientWidth; H = root.clientHeight; if (!W || !H) return;
       dpr = Math.min(2, window.devicePixelRatio || 1);
       for (const [cv, c] of layers) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); }
-      const narrow = full && W < 700;
-      th = narrow ? 0.46 * H : Math.min(0.62 * H, 0.62 * W);
-      base = narrow ? Math.min(0.4 * th, 0.4 * W) : 0.4 * th;
-      cx = W / 2; cy = narrow ? 0.55 * H : 0.5 * H; F = 2.6 * th;
+      const narrow = full && W < 700, { r: ir, b: ib } = insetRef.current;
+      if (editor) {
+        // fit the tree into the area the floating panel leaves free (below the top bar)
+        const aw = Math.max(1, W - ir), ah = Math.max(1, H - ib - EDITOR_TOP - 16);
+        th = Math.max(110, Math.min(0.82 * ah, 0.95 * aw)); base = 0.4 * th; cx = aw / 2; cy = EDITOR_TOP + ah / 2;
+      } else {
+        th = narrow ? 0.46 * H : Math.min(0.62 * H, 0.62 * W);
+        base = narrow ? Math.min(0.4 * th, 0.4 * W) : 0.4 * th;
+        cx = W / 2; cy = narrow ? 0.55 * H : 0.5 * H;
+      }
+      F = 2.6 * th;
       const tip = proj(0, -th / 2, 0), floor = proj(0, th / 2, base * 0.6);
       const s = root.style;
       s.setProperty("--cx", `${cx}px`); s.setProperty("--tipy", `${tip.y}px`); s.setProperty("--floory", `${floor.y + 0.03 * th}px`);
-      s.setProperty("--tt", `${th}px`); s.setProperty("--b", `${Math.max(th * 0.058, 18)}px`);
+      s.setProperty("--xt-ir", `${ir}px`); s.setProperty("--xt-ib", `${ib}px`); s.setProperty("--tt", `${th}px`); s.setProperty("--b", `${Math.max(th * 0.058, 18)}px`);
       dirty.current = true;
     }
+    layoutRef.current = layout;
     const ro = new ResizeObserver(layout); ro.observe(root); layout();
 
     let rot = 0, vel = mq.matches ? 0 : 2.4, faceTarget: number | null = null, t = 0, last = performance.now(), raf = 0;
@@ -148,6 +166,13 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
       if (!W) return;
       const reduced = mq.matches, dlgOpen = !!dlgRef.current?.open, ae = document.activeElement as HTMLElement | null;
       const paused = dlgOpen || (!!ae && ae !== root && root!.contains(ae) && ae.matches(":focus-visible"));
+      if (faceReqRef.current !== null) {
+        const i = faceReqRef.current; faceReqRef.current = null;
+        if (!dragging && i < nRef.current) {
+          const d = ((Math.PI / 2 - treeBaubleAngle(i, nRef.current) - rot + Math.PI) % TAU + TAU) % TAU - Math.PI;
+          if (reduced) rot += d; else faceTarget = rot + d;
+        }
+      }
       if (!dragging) {
         if (dlgOpen) {
           vel = 0;
@@ -308,7 +333,7 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
     root.addEventListener("pointerdown", onDown); root.addEventListener("pointermove", onMove); root.addEventListener("pointerup", onUp); root.addEventListener("pointercancel", onUp);
     root.addEventListener("pointerleave", onLeave); root.addEventListener("keydown", onKey); root.addEventListener("focusin", onFocus);
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", onVis);
+      layoutRef.current = null; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", onVis);
       root.removeEventListener("pointerdown", onDown); root.removeEventListener("pointermove", onMove); root.removeEventListener("pointerup", onUp); root.removeEventListener("pointercancel", onUp);
       root.removeEventListener("pointerleave", onLeave); root.removeEventListener("keydown", onKey); root.removeEventListener("focusin", onFocus);
     };
@@ -316,10 +341,10 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
 
   const info = (it: Item | null): Info | null => {
     if (!it) return null;
-    if (it.k === "b") { const b = tree.baubles[it.i]; if (!b) return null; const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0]; return { k: "b", label: `ลูกบอล ${pad(it.i + 1)}`, text: b.text, main: c.main, rim: c.rim, num: pad(it.i + 1) }; }
+    if (it.k === "b") { const b = tree.baubles[it.i]; if (!b) return null; const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0]; return { k: "b", label: "ลูกบอล", text: b.text, main: c.main, rim: c.rim }; }
     if (it.k === "s") return { k: "s", label: "ดาว · จดหมาย", text: message || "ข้อความหลักของคุณจะอยู่ตรงนี้", main: "#f5c451", rim: "#8c5a08" };
     const src = tree.presents[it.i]; if (!src) return null;
-    return { k: "p", label: `ของขวัญ ${it.i + 1}`, text: "แตะเพื่อดูรูปในกล่องนี้", main: PRESENTS[it.i % 3].box, rim: PRESENTS[it.i % 3].rib, src };
+    return { k: "p", label: "ของขวัญ", text: "แตะเพื่อดูรูปในกล่องนี้", main: PRESENTS[it.i % 3].box, rim: PRESENTS[it.i % 3].rib, src };
   };
   const activate = (e: MouseEvent<HTMLElement>, it: Item) => { if (suppress.current) return; openerRef.current = e.currentTarget; setHover(null); setOpen(it); };
   const isHover = (k: Item["k"], i: number) => hover?.k === k && hover.i === i;
@@ -330,14 +355,28 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
     <canvas ref={snowRef} className="xt-cv" aria-hidden="true" />
     <div className="xt-scene">
       <canvas ref={backRef} className="xt-cv" aria-hidden="true" />
-      <div className="xt-layer" aria-hidden="true">{tree.baubles.map((b, i) => { const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0]; return <span key={i} ref={el => { backEls.current[i] = el; }} className="xt-bauble xt-bauble--back" style={colorVars(c)}><Face num={pad(i + 1)} /></span>; })}</div>
+      <div className="xt-layer" aria-hidden="true">{tree.baubles.map((b, i) => { const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0]; return <span key={i} ref={el => { backEls.current[i] = el; }} className="xt-bauble xt-bauble--back" style={colorVars(c)}><Face /></span>; })}</div>
       <canvas ref={frontRef} className="xt-cv" aria-hidden="true" />
-      <div className="xt-layer">{tree.baubles.map((b, i) => { const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0]; return <button key={i} ref={el => { frontEls.current[i] = el; }} type="button" data-xt={`b:${i}`} aria-haspopup="dialog" aria-label={`ลูกบอล ${i + 1}: ${b.text}`} className={`xt-bauble${isHover("b", i) ? " is-hover" : ""}`} style={colorVars(c)} onClick={e => activate(e, { k: "b", i })}><Face num={pad(i + 1)} /></button>; })}</div>
+      <div className="xt-layer">{tree.baubles.map((b, i) => { const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0]; return <button key={i} ref={el => { frontEls.current[i] = el; }} type="button" data-xt={`b:${i}`} aria-haspopup="dialog" aria-label={`ลูกบอล ${i + 1}: ${b.text}`} className={`xt-bauble${isHover("b", i) ? " is-hover" : ""}`} style={colorVars(c)} onClick={e => activate(e, { k: "b", i })}><Face /></button>; })}</div>
       <canvas ref={overRef} className="xt-cv xt-over" aria-hidden="true" />
       <button type="button" data-xt="s:0" aria-haspopup="dialog" aria-label="ดาว: จดหมาย" className={`xt-star${isHover("s", 0) ? " is-hover" : ""}`} onClick={e => activate(e, { k: "s", i: 0 })}><StarSvg className="xt-star-svg" /></button>
       {tree.presents.length ? <div className="xt-presents">{tree.presents.map((_, i) => <button key={i} type="button" data-xt={`p:${i}`} aria-haspopup="dialog" aria-label={`ของขวัญ ${i + 1}`} className={`xt-present${isHover("p", i) ? " is-hover" : ""}`} style={{ "--pb": PRESENTS[i % 3].box, "--pr": PRESENTS[i % 3].rib } as CSSProperties} onClick={e => activate(e, { k: "p", i })}><svg className="xt-present-svg" viewBox="0 0 160 140" aria-hidden="true" focusable="false"><ellipse cx="80" cy="134" rx="64" ry="8" fill="var(--pb)" opacity=".18" /><rect x="14" y="48" width="132" height="84" rx="7" fill="var(--pb)" fillOpacity=".07" stroke="var(--pb)" strokeWidth="2.4" /><rect x="6" y="28" width="148" height="22" rx="6" fill="var(--pb)" fillOpacity=".1" stroke="var(--pb)" strokeWidth="2.4" /><line x1="74" y1="28" x2="74" y2="132" stroke="var(--pr)" strokeWidth="2.2" /><line x1="86" y1="28" x2="86" y2="132" stroke="var(--pr)" strokeWidth="2.2" /><path d="M80 28 C64 8 42 10 46 24 C48 31 66 30 80 28 Z M80 28 C96 8 118 10 114 24 C112 31 94 30 80 28 Z" fill="var(--pr)" fillOpacity=".12" stroke="var(--pr)" strokeWidth="2.2" strokeLinejoin="round" /><circle cx="80" cy="28" r="4" fill="var(--pr)" /><g transform="translate(24 94) rotate(-8)"><rect x="0" y="0" width="28" height="20" rx="3" fill="none" stroke="#f6efe2" strokeOpacity=".7" strokeWidth="1.4" /><line x1="5" y1="7" x2="22" y2="7" stroke="#f6efe2" strokeOpacity=".55" strokeWidth="1.4" /><line x1="5" y1="13" x2="18" y2="13" stroke="#f6efe2" strokeOpacity=".55" strokeWidth="1.4" /></g></svg></button>)}</div> : null}
     </div>
     {variant === "contained" ? <p className="xt-hint" aria-hidden="true">{n} ลูกบอล · ลากเพื่อหมุน แตะเพื่ออ่าน</p> : null}
+    {variant === "editor" ? <>
+      <div className="xt-intro xt-intro--editor" aria-hidden="true">
+        <p className="xt-eyebrow"><span className="xt-dot" />CHRISTMAS · 2026</p>
+        <h2 className="xt-heading">
+          <span className="xt-line">ถึง <span className="xt-name">{recipient || "คนสำคัญ"}</span>,</span>
+          <span className="xt-line">ต้นไม้ต้นนี้</span>
+          <span className="xt-line">มีแต่คำของ <span className="xt-name">{sender || "คนพิเศษ"}</span></span>
+        </h2>
+        <p className="xt-stats">{n} ลูกบอล · {tree.presents.length} ของขวัญ</p>
+      </div>
+      <footer className="xt-footer xt-footer--editor" aria-hidden="true">
+        <p className="xt-hint-long">ลากเพื่อหมุนต้นไม้ · แตะลูกบอลเพื่ออ่าน</p>
+      </footer>
+    </> : null}
     {variant === "full" ? <>
       <header className="xt-top">
         <Link href="/" className="xt-wordmark">paradisefest</Link>
@@ -364,7 +403,6 @@ export function XmasTree({ tree, message, sender, recipient, variant = "containe
         <div className="xt-facing">
           <button type="button" className="xt-facing-btn" onClick={e => activate(e, { k: "b", i: facing })}>
             <span className="xt-facing-label">ลูกที่หันมาหาคุณ</span>
-            <span className="xt-facing-count"><b>{pad(facing + 1)}</b><small>/{pad(n)}</small></span>
             <span key={facing} className="xt-facing-msg">{tree.baubles[facing]?.text}</span>
           </button>
         </div>

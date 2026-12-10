@@ -5,7 +5,7 @@ const gifts = new Map();
 const qaPhoto = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
 const records = {
   krathong: { v: 1, base: "banana", items: [], showWish: false },
-  xmas: { mode: "globe", globe: { scene: "cabin", base: "#8a2b2b", snow: "white", text: "สุขสันต์วันคริสต์มาส", wrap: { paper: "tartan", ribbon: "#d9434f", bow: "satin" } } },
+  xmas: { mode: "globe", globe: { fall: "snow", base: "berry", text: "สุขสันต์วันคริสต์มาส", presents: ["ขอบคุณสำหรับปีนี้", "ไปปั้นตุ๊กตาหิมะกันนะ", "โกโก้ร้อนเลี้ยงเอง", "", "รอวันเจอกันอยู่นะ", "", "", "ของขวัญที่ดีที่สุดคือเธอ"] } },
   "xmas-tree": { mode: "tree", tree: { baubles: [{ color: "red", text: "ขอให้คริสต์มาสนี้อบอุ่นหัวใจ" }, { color: "gold", text: "ขอบคุณที่อยู่ด้วยกันมาทั้งปีนะ" }, { color: "green", text: "ขอให้มีรอยยิ้มในทุก ๆ วัน" }], presents: [] } },
   "xmas-booth": { mode: "booth", xmasBooth: { frame: "1", photos: [qaPhoto, qaPhoto, qaPhoto, qaPhoto], filter: "warm", stickers: [{ group: "xmas", index: 1, x: 0.5, y: 0.15 }] } },
 };

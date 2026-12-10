@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getGift, getRecentKrathongs } from "@/lib/gifts";
 import { ActivityReveal } from "@/components/activities/presentation";
 import { XmasTree } from "@/components/activities/xmas-tree";
+import { GlobeViewer } from "@/components/activities/snow-globe";
 import { DEFAULT_TREE } from "@/lib/activities";
 import { getFeatureByType } from "@/lib/features";
 
@@ -64,6 +65,14 @@ async function GiftRevealContent({
           slug={gift.slug}
         />
       </main>
+      </div>
+    );
+  }
+
+  if (gift.type === "xmas" && gift.payload.mode === "globe" && gift.payload.globe) {
+    return (
+      <div data-season="xmas">
+        <GlobeViewer slug={gift.slug} globe={gift.payload.globe} sender={gift.sender_name} recipient={gift.payload.recipient} message={gift.message} />
       </div>
     );
   }

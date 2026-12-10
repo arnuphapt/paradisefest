@@ -188,3 +188,93 @@ Source generation: exec-f9ff1032-53c9-473d-8212-99a2130011cd.png
 Use case: stylized-concept. Production Christmas photo-booth scrapbook PNG asset, warm vintage matte cut-paper craft with subtle paper fibres, softly faded printing, tactile handmade details. Palette cranberry #8e2a2a, forest #2f5a3a, kraft #d2b48c, cream #f6efe0, antique gold #d9b45a, night green #0a1a14. NO text, letters, numbers, logos, signatures or watermarks. No cast shadow, no drop shadow, no background scene, no perspective. Square 1:1 canvas. One centered isolated die-cut sticker, fully contained with generous transparent margin on all sides. Thin continuous WHITE paper contour border hugging the silhouette, approximately 5px at final 512px size. REAL alpha transparent background outside the white contour, including enclosed gaps. No background colour, no checkerboard drawn into art. NO SHADOW of any kind, no glow or dark halo. Tactile vintage printed paper illustration, gently dimensional yet matte; coherent Christmas scrapbook collection. Object occupies about 82% of canvas. SUBJECT: One cream ceramic CUP OF HOT COCOA with handle, dark chocolate cocoa and several white marshmallows visible on top, small cranberry stripe on cup, gentle curl of steam.
 ```
 
+
+
+
+## Receipt printer assets — 2026-12-10
+
+Purpose: Christmas booth printing treatment. Built-in `image_gen.imagegen` generated the printer and gingham material; Python 3.14 / Pillow 13.0.0 / NumPy 2.5.5 supplied sizing, alpha cleanup, an exactly aligned functional mask, palette optimization and preview compositing. No installs, code edits or git writes. Existing frame/sticker images were preserved.
+
+Reference `10.png` was inspected for the wide front-facing housing/slot structure only. No reference copy, branding, embedded posts, pink interface or imagery was reproduced. Christmas palette: cranberry `#8e2a2a`, cream `#f6efe0`, forest `#2f5a3a`, restrained antique-gold warmth `#d9b45a`. The housing remains brushed silver/pewter with a fine cranberry end stripe and tiny holly detail.
+
+### Exports and verification
+
+| File | Bytes | Pixels | Mode | Corner alpha TL/TR/BL/BR |
+| --- | ---: | --- | --- | --- |
+| printer.png | 276040 | 1800 x 520 | RGBA | 0 / 0 / 0 / 0 |
+| printer-slot-mask.png | 3746 | 1800 x 520 | L (luminance) | N/A; opaque grayscale, corner luminance 0 / 0 / 0 / 0 |
+| gingham-cream.webp | 146326 | 512 x 512 | RGB | N/A; intentionally opaque |
+
+All files are below the strict 300,000-byte ceiling. The printer is true RGBA rather than indexed PNG. Fully transparent RGB is zero; detached extraction specks were removed. The original housing was cropped to its alpha bounds and fitted inside 1720 x 430 while preserving proportions, then centered in the requested 1800 x 520 canvas. Final nonzero-alpha bounds: `(40, 68, 1760, 452)`.
+
+To keep subtle metallic tone steps within the budget, the printer RGB was gently filtered at 1.8 px export resolution and quantized to 128 colors without dithering, then returned to RGBA with original cleaned edge alpha. Actual cranberry/forest accent pixels were retained using a separate 48-color local palette with a 0.55 px prefilter. No external cast/drop shadow is baked into the asset; the bevel, slot cavity and warm reflections are material self-shading.
+
+Python verification output:
+
+~~~text
+printer.png | 276040 | 1800x520 | RGBA | alpha corners [0, 0, 0, 0]
+printer-slot-mask.png | 3746 | 1800x520 | L | luminance corners [0, 0, 0, 0]
+gingham-cream.webp | 146326 | 512x512 | RGB | intentionally opaque
+Tile decoded edge max RGB differences: 0 0
+~~~
+
+### Slot mask contract and placement
+
+The mask is derived from the final printer silhouette, not generated independently, so both files share the exact 1800 x 520 alignment.
+
+- Dark feed aperture: approximately `x=179..1620`, top `y=332`.
+- Foreground-mask top / upper lip: `y=328` (63.0769% of canvas height).
+- White region: the opaque housing body at and below that lip, including the lower face and rounded lower corners; edge grays retain housing antialiasing.
+- Black region: everything above the lip and everything outside the housing.
+- The mask is an **opaque grayscale L image**. In CSS, use **`mask-mode: luminance`** with identical mask/image size and position. Its opaque black background is not an alpha mask. Canvas/Pillow consumers should use its grayscale values as the foreground overlay alpha.
+- Suggested layer order: base printer; moving strip clipped to a viewport beginning at the lip; duplicate printer masked with `printer-slot-mask.png` as the foreground. Keep all coordinates scaled together. The lower plate then stays in front while the paper slides behind it and becomes visible below the housing.
+- A centered native 600 px-wide strip spans `x=600..1199`, comfortably within the slot. At native scale the lip has `(452-328)=124` px of lower housing below it; account for this occluded length when positioning the strip's leading edge.
+
+No photo strip, caption, number, button, logo or UI is baked into the printer.
+
+### Seamless gingham processing
+
+The generated cotton/paper fiber detail was retained as a subtle high-frequency material layer. The gingham bands were aligned to four exact 128 px periods across a 512 px tile, with 64 px checks and a half-check phase at the tile boundary. Colors are derived directly from cream `RGB(246,239,224)` and cranberry `RGB(142,42,42)`: a single band uses 12% cranberry strength, and crossings use the translucent combination (22.56%). This gives warm muted cranberry/cream checks rather than bright pink.
+
+Opposite-edge material drift was removed in both axes. Lossless WebP preserves the final periodic pixels. Python confirmed maximum decoded RGB edge difference **0 horizontally and 0 vertically**. A 2 x 2 repeat was visually inspected: check widths continue evenly across both joins without an extra-wide stripe or boundary seam.
+
+### Preview files (outside public)
+
+Directory:
+`C:\Users\bassb\AppData\Local\Temp\claude\s\270958103694\scratchpad\booth-printer-preview\`
+
+- `preview.jpg` — 1200 x 1850 full composition: printer over gingham, existing 600 x 1760 `frame-1.png` used at 480 x 1408 display size and filled with four existing festive artwork samples for this preview only.
+- `printing-half.jpg` — 1200 x 1120 intermediate strip reveal.
+- `printing-stages.jpg` — 1500 x 900, 15% / 50% / 100% feed positions demonstrating the lower housing occlusion.
+- `printer-mask-contact.jpg` — 1800 x 1120 printer and contrasting mask view.
+- `gingham-2x2.jpg` — 1024 x 1024 repeat inspection.
+
+All were inspected. Accepted: low front slot, rounded silver housing, restrained cranberry/forest detail, aligned foreground occlusion, readable four-shot framing and quiet cream-dominant gingham. Sample images and stage labels belong only to the previews; `frame-1.png` is unchanged. No previews were saved inside `public/`.
+
+### Exact generation prompts
+
+#### printer.png
+
+Tool: built-in `image_gen.imagegen`, `transparent_background=true`.
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-1f6fdd4e-ddb3-4c36-9fc5-fc2e00a95f22.png`.
+
+~~~text
+Use case: product-mockup. Asset: ONE isolated receipt/photo-strip printer housing for a Christmas photo booth, genuine transparent background. A very WIDE low horizontal rounded rectangular brushed silver / warm pewter metal printer housing, straight-on front elevation, perfectly horizontal, orthographic and symmetrical. Target canvas 1800 x 520, about 3.46:1. Entire housing contained within small transparent margin. Housing fills about 94% canvas width and 83% height. Fine horizontal brushed-metal grain, gently rounded corners, soft cream top-left reflections, restrained polished bevel around perimeter; softly dimensional but still front-on. ONE clearly defined straight dark charcoal horizontal paper-feed slot centered across about 76% of the housing width, placed NEAR THE LOWER EDGE at about 69% of the housing height. Thin upper slot lip, black aperture beneath, smooth continuous lower front plate. Lower plate below the slot is about 18% of the housing height. It must be easy to position a 4-shot paper strip emerging downward from behind this lip. ONLY a tiny tasteful cranberry #8e2a2a pinstripe on the far left end cap, perhaps a very small dark forest #2f5a3a holly leaf with two berries on the far right end; keep slot uninterrupted. Antique gold #d9b45a only as faint warm metal reflection; main material SILVER, not gold. Refined vintage Christmas scrapbook skin, cream #f6efe0, warm subtle light. No paper inserted, no printed strip, no buttons, no screens, no cables, no feet, no people, no text, numbers, logos, symbols or watermark. NO cast shadow or drop shadow outside object, NO ground/background, NO white sticker outline. Real alpha outside the entire housing including rounded corners. Metallic self-shading and dark slot cavity are allowed, external shadows are not.
+~~~
+
+#### printer-slot-mask.png
+
+Tool: Pillow/NumPy, deterministic functional derivative of `printer.png`; no independent image-model call.
+
+~~~text
+Export the final 1800x520 printer silhouette as an 8-bit luminance mask. Black everywhere above y=328 and outside the housing; below y=328 copy the printer housing alpha into luminance so the lower front plate is white and its rounded antialiased boundary stays aligned. White means housing IN FRONT of the moving strip, black means no foreground occlusion. Preserve identical canvas size and placement.
+~~~
+
+#### gingham-cream.webp
+
+Tool: built-in `image_gen.imagegen`, `transparent_background=false`, then periodic palette normalization described above.
+Generated source: `C:\Users\bassb\.codex\generated_images\01a257ee-7937-7273-a392-22ae468d45fc\exec-43e1c1c0-400d-45c7-afe2-60589bc238dd.png`.
+
+~~~text
+Use case: stylized-concept / material texture. One perfectly seamless square 512x512 repeat tile of SOFT LOW-CONTRAST CRANBERRY-AND-CREAM GINGHAM for a refined Christmas photo-booth page background. Warm cream base #f6efe0. Traditional evenly spaced horizontal and vertical translucent muted cranberry #8e2a2a bands, each laid over cream at only about 10–14 percent ink strength; crossings gently darker but still pale dusty warm cranberry, never bright pink or saturated red. Four complete gingham periods across the square, about 128px per period at final resolution, equal check widths with clean regular alignment. Very subtle matte cotton/paper fibre texture. Flat overhead evenly lit scan with NO shadows, shading gradient, vignette, folds, frayed edges, borders, objects, icons, text, numbers, logos or watermark. Pattern continues exactly through all four canvas edges, repeatable in both axes, opaque edge-to-edge. Quiet cream-dominant Christmas skin, understated vintage, not the reference's pink aesthetic.
+~~~

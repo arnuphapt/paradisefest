@@ -20,7 +20,7 @@ const snap=()=>{
 const exp={base:r=>r.paper==='#fdfdfb'&&r.wrappersVisible===0&&(r.xmasImgsVisible===0||r.path==='/')&&r.bodyOutline==='none',xmas:r=>r.paper==='#f6efe0'&&r.wrappersVisible>=1};
 const results=[];let fails=0;
 function rec(label,r,kind){const ok=exp[kind](r);if(!ok)fails++;results.push({label,kind,ok,...r});console.log((ok?'OK  ':'FAIL')+' '+label+' expect='+kind+' '+JSON.stringify(r));}
-const pages=[['home','/', 'base'],['create/krathong','/create/krathong','base'],['g/krathong','/g/qa-krathong','base'],['not-found','/zzz-nope','base'],['dev/ui','/dev/ui','base'],['create/xmas','/create/xmas','xmas'],['g/globe','/g/qa-xmas','xmas'],['g/booth','/g/qa-xmas-booth','xmas'],['g/tree','/g/qa-xmas-tree','xmas']];
+const pages=[['home','/', 'base'],['create/krathong','/create/krathong','base'],['g/krathong','/g/qa-krathong','base'],['not-found','/zzz-nope','base'],['dev/ui','/dev/ui','base'],['create/xmas','/create/xmas','xmas'],['create/xmas/tree','/create/xmas/tree','xmas'],['create/xmas/booth','/create/xmas/booth','xmas'],['create/xmas/globe','/create/xmas/globe','xmas'],['g/globe','/g/qa-xmas','xmas'],['g/booth','/g/qa-xmas-booth','xmas'],['g/tree','/g/qa-xmas-tree','xmas']];
 for(const w of [1440,1024,390]){
   const ctx=await browser.newContext({viewport:{width:w,height:900},reducedMotion:'reduce'});
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(w+' '+e.message));p.on('console',m=>{if(m.type()==='error')errors.push(w+' console: '+m.text());});
@@ -59,17 +59,18 @@ for(const w of [1440,390]){
   await p.evaluate(()=>window.next.router.push('/create/krathong'));await p.waitForURL('**/create/krathong');await hop('/create/xmas -> /create/krathong (router.push)','base');
   await p.goBack();await p.locator('.xmas-scene-picker:visible').waitFor();await hop('back -> /create/xmas','xmas');
   // create a globe gift then /g/<xmas> -> home
-  await p.locator('input[name="xmas-mode"][value="globe"]').first().click();
-  await p.locator('.activity-step-actions button').last().click();await p.locator('input[autocomplete="given-name"]').fill('ผู้ส่งทดสอบ');await p.locator('.activity-step-actions button').last().click();
+  await p.locator('a.xmas-scene-option[href="/create/xmas/globe"]').click();await p.waitForURL('**/create/xmas/globe');await p.locator('.gg-make').waitFor();await hop('/create/xmas -> /create/xmas/globe (object click)','xmas');
+  await p.getByLabel('ชื่อผู้ส่ง').fill('ผู้ส่งทดสอบ');await p.getByRole('button',{name:'เติมไอเดียให้กล่องที่ว่าง'}).click();await p.getByRole('button',{name:'ดูลูกแก้วของคุณ'}).click();await p.locator('.gg-canvas').waitFor();
+  await p.getByRole('button',{name:'ส่งต่อ',exact:true}).click();await p.locator('dialog.gg-send[open]').waitFor();
   await p.getByRole('button',{name:'สร้างลิงก์ของขวัญ',exact:true}).click();
   const link=p.locator('.activity-created > a');await link.waitFor({timeout:20000});
-  await link.click();await p.waitForURL('**/g/qa-created-*');await p.locator('.keepsake-unbox, .activity-presentation').first().waitFor({timeout:20000});await hop('/create/xmas -> /g/<xmas> (link click)','xmas');
-  await p.locator('.site-wordmark:visible').click();await p.locator('.jcard:visible').first().waitFor();await hop('/g/<xmas> -> home (wordmark)','base');
+  await link.click();await p.waitForURL('**/g/qa-created-*');await p.locator('.gg-canvas').waitFor({timeout:20000});await hop('/create/xmas -> /g/<xmas> (link click)','xmas');
+  await p.locator('.site-wordmark:visible, .xt-wordmark:visible').first().click();await p.locator('.jcard:visible').first().waitFor();await hop('/g/<xmas> -> home (wordmark)','base');
   await p.goBack();await p.waitForTimeout(500);await hop('history back -> /g/<xmas>','xmas');
   await p.goForward();await p.locator('.jcard:visible').first().waitFor();await hop('history forward -> home','base');
   // /g/<xmas> -> /g/<krathong> via router.push (cross-gift hop)
   await p.evaluate(()=>window.next.router.push('/g/qa-krathong'));await p.waitForURL('**/g/qa-krathong');await p.getByRole('heading',{name:'กระทงลอยมาหาคุณ'}).waitFor({timeout:20000});await hop('home -> /g/<krathong> (router.push)','base');
-  await p.evaluate(()=>window.next.router.push('/g/qa-xmas'));await p.waitForURL('**/g/qa-xmas');await p.locator('.keepsake-unbox, .activity-presentation').first().waitFor({timeout:20000});await hop('/g/<krathong> -> /g/<xmas> (router.push)','xmas');
+  await p.evaluate(()=>window.next.router.push('/g/qa-xmas'));await p.waitForURL('**/g/qa-xmas');await p.locator('.gg-canvas').waitFor({timeout:20000});await hop('/g/<krathong> -> /g/<xmas> (router.push)','xmas');
   await p.evaluate(()=>window.next.router.push('/g/qa-krathong'));await p.waitForURL('**/g/qa-krathong');await p.getByRole('heading',{name:'กระทงลอยมาหาคุณ'}).waitFor({timeout:20000});await hop('/g/<xmas> -> /g/<krathong> (router.push)','base');
   await ctx.close();
 }

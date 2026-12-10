@@ -1,6 +1,6 @@
-"use client";
 import Image from "next/image";
-import type { ActivityPayload } from "@/lib/activities";
+import Link from "next/link";
+import { XmasCountdown } from "./xmas-countdown";
 
 export type XmasModeId = "tree" | "booth" | "globe";
 
@@ -9,16 +9,6 @@ export const XMAS_EVENT_MODES: readonly { id: XmasModeId; label: string; img: st
   { id: "booth", label: "บูธคริสต์มาส", img: "/scrapbook/xmas/event/booth.png" },
   { id: "globe", label: "กล่องของขวัญ + ลูกแก้วหิมะ", img: "/scrapbook/xmas/event/gift.png" },
 ];
-
-function CheckBadge() {
-  return (
-    <span className="xmas-scene-check" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M5 13l4 4L19 7" />
-      </svg>
-    </span>
-  );
-}
 
 function GoldStar() {
   return (
@@ -34,15 +24,9 @@ function GoldStar() {
   );
 }
 
-export function XmasModeScene({
-  mode,
-  onPick,
-}: {
-  mode: ActivityPayload["mode"];
-  onPick(id: XmasModeId): void;
-}) {
+export function XmasModeScene() {
   return (
-    <section className="xmas-scene-picker" aria-label="เลือกของขวัญคริสต์มาส">
+    <section className="xmas-scene-picker">
       <div className="xmas-scene-canvas">
         <Image
           src="/scrapbook/xmas/event/backdrop.png"
@@ -74,79 +58,26 @@ export function XmasModeScene({
             <span>เลือกของขวัญให้คนสำคัญ</span>
             <span className="xmas-scene-tape" aria-hidden="true" />
           </p>
+          <XmasCountdown />
         </header>
 
-        <fieldset className="xmas-scene-fieldset">
-          <legend className="sr-only">เลือกของขวัญคริสต์มาส</legend>
+        <nav className="xmas-scene-nav" aria-label="เลือกของขวัญคริสต์มาส">
           <div className="xmas-scene-options">
-            {XMAS_EVENT_MODES.map(m => {
-              const checked = mode === m.id;
-              return (
-                <label key={m.id} className="xmas-scene-option">
-                  <input
-                    type="radio"
-                    name="xmas-mode"
-                    value={m.id}
-                    checked={checked}
-                    onChange={() => onPick(m.id)}
-                  />
-                  <span className="xmas-scene-sticker">
-                    <Image
-                      src={m.img}
-                      alt=""
-                      width={900}
-                      height={1200}
-                      sizes="(max-width: 699px) 38vw, 26vw"
-                      priority
-                    />
-                    {checked ? <CheckBadge /> : null}
-                  </span>
-                  <span className="xmas-scene-tag">
-                    <span className="xmas-scene-tape" aria-hidden="true" />
-                    <GoldStar />
-                    <span className="xmas-scene-label">{m.label}</span>
-                  </span>
-                </label>
-              );
-            })}
+            {XMAS_EVENT_MODES.map(m => (
+              <Link key={m.id} href={`/create/xmas/${m.id}`} className="xmas-scene-option">
+                <span className="xmas-scene-sticker">
+                  <Image src={m.img} alt="" width={900} height={1200} sizes="(max-width: 699px) 38vw, 26vw" priority />
+                </span>
+                <span className="xmas-scene-tag">
+                  <span className="xmas-scene-tape" aria-hidden="true" />
+                  <GoldStar />
+                  <span className="xmas-scene-label">{m.label}</span>
+                </span>
+              </Link>
+            ))}
           </div>
-        </fieldset>
+        </nav>
       </div>
     </section>
-  );
-}
-
-export function XmasModeCompact({
-  mode,
-  onPick,
-}: {
-  mode: ActivityPayload["mode"];
-  onPick(id: XmasModeId): void;
-}) {
-  return (
-    <fieldset className="activity-fieldset">
-      <legend>เปลี่ยนแบบของขวัญ</legend>
-      <div className="xmas-modes-compact">
-        {XMAS_EVENT_MODES.map(m => {
-          const checked = mode === m.id;
-          return (
-            <label key={m.id} className="xmas-choice xmas-mode-chip">
-              <input
-                type="radio"
-                name="xmas-mode"
-                value={m.id}
-                checked={checked}
-                onChange={() => onPick(m.id)}
-              />
-              <span className="xmas-mode-chip-img">
-                <Image src={m.img} alt="" width={900} height={1200} sizes="64px" />
-                {checked ? <CheckBadge /> : null}
-              </span>
-              <span>{m.label}</span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
   );
 }

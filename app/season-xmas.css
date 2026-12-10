@@ -82,7 +82,7 @@ body:has([data-season="xmas"]:where(:not([style*="display: none"]):not([style*="
 [data-season="xmas"] .sticker:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
 /* ---------- papers: cream with a dashed cranberry stitch ---------- */
-[data-season="xmas"] :is(.strip-paper, .stage-paper, .scrap-card-paper, .sheet-dialog) {
+[data-season="xmas"] :is(.strip-paper, .scrap-card-paper, .sheet-dialog) {
   outline: 1.5px dashed var(--stitch);
   outline-offset: -9px;
 }

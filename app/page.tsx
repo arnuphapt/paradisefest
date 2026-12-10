@@ -63,7 +63,7 @@ const CATEGORIES: Category[] = [
     cards: [
       {
         id: "tree",
-        href: "/create/xmas?mode=tree",
+        href: "/create/xmas/tree",
         tag: "ส่งให้คนพิเศษ",
         title: "ต้นคริสต์มาส",
         desc: "ฝากคำอวยพรไว้บนต้นไม้",
@@ -74,7 +74,7 @@ const CATEGORIES: Category[] = [
       },
       {
         id: "booth",
-        href: "/create/xmas?mode=booth",
+        href: "/create/xmas/booth",
         tag: "เก็บความทรงจำ",
         title: "บูธคริสต์มาส",
         desc: "ถ่าย 4 ช็อต\nแต่งกรอบและสติกเกอร์",
@@ -88,7 +88,7 @@ const CATEGORIES: Category[] = [
       },
       {
         id: "globe",
-        href: "/create/xmas?mode=globe",
+        href: "/create/xmas/globe",
         tag: "ส่งความรู้สึกดี",
         title: "กล่องของขวัญ",
         desc: "ซ่อนข้อความไว้\nกับลูกแก้วหิมะ",

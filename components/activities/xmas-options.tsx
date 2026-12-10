@@ -6,13 +6,12 @@ import {
   DEFAULT_TREE,
   TREE_BAUBLE_COLORS,
   type ActivityPayload,
-  type Globe,
   type Tree,
   type TreeBauble,
 } from "@/lib/activities";
 import { readGiftPhoto } from "./photos";
 import { XmasBoothOptions } from "./xmas-booth-options";
-import { XmasModeCompact, type XmasModeId } from "./xmas-mode-picker";
+import type { XmasModeId } from "./xmas-mode-picker";
 
 export function applyXmasMode(value: ActivityPayload, id: XmasModeId): ActivityPayload {
   if (id === "booth") {
@@ -24,17 +23,9 @@ export function applyXmasMode(value: ActivityPayload, id: XmasModeId): ActivityP
   return { version: value.version, recipient: value.recipient, mode: "tree", tree: value.tree ?? DEFAULT_TREE };
 }
 
-const SCENES = [["cabin", "กระท่อมกลางหิมะ"], ["forest", "ป่าสน"], ["snowman", "ตุ๊กตาหิมะ"], ["couple", "คู่รัก"]] as const;
-const PAPERS = [["tartan", "ลายสก็อต"], ["snowflake", "เกล็ดหิมะ"], ["kraft", "คราฟต์"], ["pine", "กิ่งสน"]] as const;
-const SNOW = [["white", "ขาว"], ["gold", "ทอง"]] as const;
-const BOWS = [["satin", "ผ้าซาติน"], ["twine", "เชือกป่าน"]] as const;
-
-function Choice({ name, items, value, onPick, legend }: { name: string; items: readonly (readonly [string, string])[]; value: string; onPick(id: string): void; legend: string }) {
-  return <fieldset className="activity-fieldset"><legend>{legend}</legend><div className="xmas-choices">{items.map(([id, label]) => <label key={id} className="xmas-choice"><input type="radio" name={name} value={id} checked={value === id} onChange={() => onPick(id)} /><span>{label}</span></label>)}</div></fieldset>;
-}
-
 export function XmasOptions({ value, onChange }: { value: ActivityPayload; onChange(value: ActivityPayload): void }) {
   const [photoError, setPhotoError] = useState("");
+  const [openBauble, setOpenBauble] = useState<number | null>(null);
   const latestRef = useRef({ value, onChange });
   const mountedRef = useRef(true);
   useEffect(() => { latestRef.current = { value, onChange }; });
@@ -42,10 +33,7 @@ export function XmasOptions({ value, onChange }: { value: ActivityPayload; onCha
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
-  const globe = value.globe;
   const tree = value.tree;
-  const set = (patch: Partial<Globe>) => onChange({ version: value.version, recipient: value.recipient, mode: "globe", globe: { ...(globe ?? DEFAULT_GLOBE), ...patch } });
-  const wrap = (patch: Partial<Globe["wrap"]>) => set({ wrap: { ...(globe ?? DEFAULT_GLOBE).wrap, ...patch } });
   const setTree = (patch: Partial<Tree>) => onChange({ version: value.version, recipient: value.recipient, mode: "tree", tree: { ...(tree ?? DEFAULT_TREE), ...patch } });
 
   const booth = value.xmasBooth;
@@ -96,51 +84,51 @@ export function XmasOptions({ value, onChange }: { value: ActivityPayload; onCha
   }
 
   return <>
-    <XmasModeCompact mode={value.mode} onPick={id => onChange(applyXmasMode(value, id))} />
-    {value.mode === "globe" && globe ? <>
-      <Choice legend="ฉากในลูกแก้ว" name="xmas-scene" items={SCENES} value={globe.scene} onPick={id => set({ scene: id as Globe["scene"] })} />
-      <Choice legend="สีหิมะ" name="xmas-snow" items={SNOW} value={globe.snow} onPick={id => set({ snow: id as Globe["snow"] })} />
-      <label className="notebook-field xmas-color"><span>สีฐานลูกแก้ว</span><input type="color" value={globe.base} onChange={e => set({ base: e.target.value })} /></label>
-      <label className="notebook-field"><span>ข้อความบนฐาน (ไม่บังคับ)</span><input autoComplete="off" maxLength={40} value={globe.text ?? ""} onChange={e => set({ text: e.target.value })} /><small>{(globe.text ?? "").length}/40</small></label>
-      <Choice legend="กระดาษห่อ" name="xmas-paper" items={PAPERS} value={globe.wrap.paper} onPick={id => wrap({ paper: id as Globe["wrap"]["paper"] })} />
-      <label className="notebook-field xmas-color"><span>สีริบบิ้น</span><input type="color" value={globe.wrap.ribbon} onChange={e => wrap({ ribbon: e.target.value })} /></label>
-      <Choice legend="โบ" name="xmas-bow" items={BOWS} value={globe.wrap.bow} onPick={id => wrap({ bow: id as Globe["wrap"]["bow"] })} />
-    </> : null}
     {value.mode === "tree" && tree ? <>
       <p className="activity-help">ดาวบนยอดต้นไม้จะเก็บข้อความหลักที่คุณเขียนในขั้น &ldquo;เขียนถึงเขา&rdquo;</p>
-      <fieldset className="activity-fieldset">
-        <legend>ลูกบอลบนต้นไม้ ({tree.baubles.length}/14)</legend>
-        <div className="xmas-baubles">
-          {tree.baubles.map((b, i) => (
-            <fieldset key={i} className="xmas-bauble-row">
-              <div className="xmas-bauble-head">
-                <legend>ลูกบอล {i + 1}</legend>
-                <div className="xmas-bauble-actions">
-                  <button type="button" className="activity-tool" disabled={i === 0} onClick={() => moveBauble(i, -1)} aria-label={`ย้ายลูกบอล ${i + 1} ขึ้น`}>ขึ้น</button>
-                  <button type="button" className="activity-tool" disabled={i === tree.baubles.length - 1} onClick={() => moveBauble(i, 1)} aria-label={`ย้ายลูกบอล ${i + 1} ลง`}>ลง</button>
-                  <button type="button" className="activity-tool" disabled={tree.baubles.length <= 1} onClick={() => removeBauble(i)} aria-label={`ลบลูกบอล ${i + 1}`}>ลบ</button>
+      <fieldset className="activity-fieldset xmas-bauble-set">
+        <legend>ลูกบอลบนต้นไม้ <span className="xmas-bauble-count">{tree.baubles.length}/14</span></legend>
+        <ol className="xmas-bauble-list">
+          {tree.baubles.map((b, i) => {
+            const c = TREE_BAUBLE_COLORS.find(x => x.id === b.color) ?? TREE_BAUBLE_COLORS[0];
+            const open = openBauble === i;
+            return (
+              <li key={i} className="xmas-bauble-item" data-open={open || undefined}>
+                <div className="xmas-bauble-line">
+                  <button type="button" className="xmas-bauble-orb" style={{ "--c-main": c.main, "--c-rim": c.rim } as CSSProperties} aria-expanded={open} aria-controls={`bauble-opts-${i}`} aria-label={`ลูกบอล ${i + 1} สี${c.label} เปลี่ยนสีหรือย้ายลำดับ`} onClick={() => setOpenBauble(open ? null : i)} />
+                  <label className="xmas-bauble-text">
+                    <span className="sr-only">ข้อความบนลูกบอล {i + 1}</span>
+                    <input autoComplete="off" maxLength={80} value={b.text} placeholder="เขียนคำอวยพรสั้น ๆ" onChange={e => updateBauble(i, { text: e.target.value })} />
+                    <small aria-hidden="true">{b.text.length}/80</small>
+                  </label>
+                  <button type="button" className="xmas-bauble-remove" disabled={tree.baubles.length <= 1} onClick={() => { removeBauble(i); setOpenBauble(null); }} aria-label={`ลบลูกบอล ${i + 1}`}>
+                    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                  </button>
                 </div>
-              </div>
-              <fieldset className="xmas-swatch-group">
-                <legend className="sr-only">สีลูกบอล {i + 1}</legend>
-                <div className="xmas-swatches">
-                  {TREE_BAUBLE_COLORS.map(c => (
-                    <label key={c.id} className="xmas-swatch" title={c.label}>
-                      <input type="radio" name={`bauble-color-${i}`} value={c.id} checked={b.color === c.id} onChange={() => updateBauble(i, { color: c.id })} aria-label={`ลูกบอล ${i + 1} สี${c.label}`} />
-                      <span className="xmas-swatch-dot" style={{ "--c-main": c.main, "--c-rim": c.rim } as CSSProperties} />
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <label className="notebook-field">
-                <span>ข้อความบนลูกบอล {i + 1}</span>
-                <input autoComplete="off" maxLength={80} value={b.text} onChange={e => updateBauble(i, { text: e.target.value })} />
-                <small>{b.text.length}/80</small>
-              </label>
-            </fieldset>
-          ))}
-        </div>
-        <button type="button" className="activity-tool" disabled={tree.baubles.length >= 14} onClick={addBauble}>เพิ่มลูกบอล</button>
+                {open ? (
+                  <div id={`bauble-opts-${i}`} className="xmas-bauble-opts">
+                    <fieldset className="xmas-swatch-group">
+                      <legend className="sr-only">สีลูกบอล {i + 1}</legend>
+                      <div className="xmas-swatches">
+                        {TREE_BAUBLE_COLORS.map(sc => (
+                          <label key={sc.id} className="xmas-swatch" title={sc.label}>
+                            <input type="radio" name={`bauble-color-${i}`} value={sc.id} checked={b.color === sc.id} onChange={() => updateBauble(i, { color: sc.id })} aria-label={`ลูกบอล ${i + 1} สี${sc.label}`} />
+                            <span className="xmas-swatch-dot" style={{ "--c-main": sc.main, "--c-rim": sc.rim } as CSSProperties} />
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <div className="xmas-bauble-move">
+                      <button type="button" disabled={i === 0} onClick={() => { moveBauble(i, -1); setOpenBauble(i - 1); }} aria-label={`ย้ายลูกบอล ${i + 1} ขึ้น`}>↑ ย้ายขึ้น</button>
+                      <button type="button" disabled={i === tree.baubles.length - 1} onClick={() => { moveBauble(i, 1); setOpenBauble(i + 1); }} aria-label={`ย้ายลูกบอล ${i + 1} ลง`}>↓ ย้ายลง</button>
+                    </div>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+        <button type="button" className="xmas-bauble-add" disabled={tree.baubles.length >= 14} onClick={() => { addBauble(); setOpenBauble(null); }}>+ เพิ่มลูกบอล</button>
       </fieldset>
       <fieldset className="activity-fieldset">
         <legend>กล่องของขวัญใต้ต้นไม้ ({tree.presents.length}/3 รูป)</legend>

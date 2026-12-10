@@ -1,4 +1,4 @@
-// Christmas-skin scoping + event picker QA against the fixture server (see README Verification). Exit code 1 on any FAIL.
+// Christmas event page (3 linked objects) + per-activity sub-pages QA against the fixture server (see README Verification). Exit code 1 on any FAIL.
 import { chromium } from 'file:///C:/Users/bassb/AppData/Roaming/npm/node_modules/rea-agents/node_modules/playwright-core/index.mjs';
 import fs from 'node:fs';
 const base=process.env.QA_BASE||'http://localhost:3100';
@@ -10,7 +10,10 @@ const rect=(p,sel)=>p.evaluate(s=>[...document.querySelectorAll(s)].map(e=>{cons
 const inter=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
 const settle=async p=>{let last=-1,n=0;for(let i=0;i<60;i++){await p.waitForTimeout(100);const y=await p.evaluate(()=>scrollY);if(y===last){if(++n>=4)return;}else{n=0;last=y;}}};
 const eager=p=>p.evaluate(async()=>{for(const i of document.images)i.loading='eager';await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));await document.fonts.ready;});
-const active=p=>p.evaluate(()=>{const a=document.activeElement;return {tag:a.tagName,name:a.name,value:a.value,inCompact:!!a.closest('.xmas-modes-compact'),inScene:!!a.closest('.xmas-scene-picker'),checked:a.checked};});
+const MODES=[['tree','ต้นคริสต์มาส'],['booth','บูธคริสต์มาส'],['globe','กล่องของขวัญ + ลูกแก้วหิมะ']];
+const payloadMode=p=>p.evaluate(()=>document.querySelector('.bt-page')?'booth':JSON.parse(([...document.querySelectorAll('input[name=payload]')].find(i=>i.form.getClientRects().length)??document.querySelector('input[name=payload]')).value).mode);
+// tree is a full-screen editor, booth a camera-first stage and globe a full-screen night scene (none uses the scrapbook workspace)
+const READY=m=>m==='tree'?'.xt--editor':m==='booth'?'.bt-page':'.gg-make';
 for(const [w,h] of [[1440,900],[1024,768],[390,844]]){
  for(const rm of ['reduce','no-preference']){
   const tag=`${w}/${rm==='reduce'?'rm':'motion'}`;console.log('=== '+tag);
@@ -21,10 +24,11 @@ for(const [w,h] of [[1440,900],[1024,768],[390,844]]){
   // structure
   ok(await p.locator('.xmas-scene-banner h1').innerText()==='ของขวัญคริสต์มาส','heading strip text');
   ok((await p.locator('.xmas-scene-sub').innerText()).includes('เลือกของขวัญให้คนสำคัญ'),'sub strip text');
-  ok(await p.locator('input[name="xmas-mode"][type="radio"]').count()===3,'3 native radios');
+  ok(await p.locator('a.xmas-scene-option').count()===3&&await p.locator('input').count()===0,'3 links, no inputs');
+  ok(JSON.stringify(await p.locator('a.xmas-scene-option').evaluateAll(a=>a.map(e=>e.getAttribute('href'))))===JSON.stringify(MODES.map(m=>'/create/xmas/'+m[0])),'links point to the 3 sub-pages');
+  for(const [id,label] of MODES)ok(await p.getByRole('link',{name:label,exact:true}).getAttribute('href')==='/create/xmas/'+id,'accessible name '+label);
   ok((await p.locator('.xmas-scene-tag').allInnerTexts()).join('|')===['ต้นคริสต์มาส','บูธคริสต์มาส','กล่องของขวัญ + ลูกแก้วหิมะ'].join('|'),'3 tags labels/order');
-  ok(await p.locator('.xmas-scene-check').count()===0,'no check badge before choice (nothing selected)');
-  ok(await p.evaluate(()=>document.querySelector('.creator-workspace')===null),'form not shown before choice');
+  ok(await p.evaluate(()=>document.querySelector('.creator-workspace')===null&&document.querySelector('form')===null&&document.querySelector('.activity-step-nav')===null),'event page has no form and no step nav');
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow (initial)',await p.evaluate(()=>`sw=${document.documentElement.scrollWidth} iw=${innerWidth}`));
   // backdrop loaded
   const bd=await p.evaluate(()=>[...document.querySelectorAll('.xmas-scene-backdrop')].map(i=>({cls:i.className.split(' ').pop(),disp:getComputedStyle(i).display,nat:i.naturalWidth,rendered:Math.round(i.getBoundingClientRect().width)})));
@@ -52,59 +56,41 @@ for(const [w,h] of [[1440,900],[1024,768],[390,844]]){
     await p.mouse.move(2,2);
   }
   // focus ring via keyboard
-  await p.locator('.xmas-scene-option input').first().focus();await p.keyboard.press('Shift+Tab');await p.keyboard.press('Tab');
-  const fr=await p.evaluate(()=>{const a=document.activeElement;const s=a.closest('.xmas-scene-option')?.querySelector('.xmas-scene-sticker');const c=s&&getComputedStyle(s);return {onRadio:a.matches('input[name="xmas-mode"]'),val:a.value,outline:c&&c.outlineStyle+' '+c.outlineWidth+' '+c.outlineColor,matches:a.matches(':focus-visible')};});
+  await p.locator('a.xmas-scene-option').first().focus();await p.keyboard.press('Shift+Tab');await p.keyboard.press('Tab');
+  const fr=await p.evaluate(()=>{const a=document.activeElement;const s=a.closest('.xmas-scene-option')?.querySelector('.xmas-scene-sticker');const c=s&&getComputedStyle(s);return {onRadio:a.matches('a.xmas-scene-option'),val:a.getAttribute('href'),outline:c&&c.outlineStyle+' '+c.outlineWidth+' '+c.outlineColor,matches:a.matches(':focus-visible')};});
   ok(fr.onRadio&&fr.outline&&fr.outline.startsWith('solid 3px'),'keyboard focus ring visible on focused object',JSON.stringify(fr));
   if(rm==='reduce')await p.screenshot({path:`${OUT}/picker-${w}-focus.png`,animations:'disabled'});
-  // keyboard: arrow key move+select
-  await p.locator('.xmas-scene-option input[value="tree"]').focus();
-  await p.keyboard.press('ArrowRight');await p.waitForTimeout(rm==='reduce'?200:100);if(rm!=='reduce')await settle(p);
-  let a=await active(p);ok(a.name==='xmas-mode'&&a.value==='booth'&&a.checked,'ArrowRight from tree -> booth chosen, focus stays on booth radio',JSON.stringify(a));
-  ok(a.inCompact&&!a.inScene,'scene collapsed; focus is in compact switcher');
-  ok(await p.locator('.xmas-scene-picker').count()===0,'scene gone');
-  ok(await p.locator('.creator-workspace').isVisible(),'form workspace visible');
-  // scroll into view
-  const sv=await p.evaluate(()=>{const r=document.querySelector('.creator-settings').getBoundingClientRect();return {top:Math.round(r.top),scrollY:Math.round(scrollY),vh:innerHeight};});
-  ok(sv.top>=-2&&sv.top<sv.vh*0.6,'form (.creator-settings) scrolled into view',JSON.stringify(sv));
-  // badge on selected
-  ok(await p.locator('.xmas-modes-compact .xmas-scene-check').count()===1&&await p.locator('input[value="booth"]').locator('xpath=..').locator('.xmas-scene-check').count()===1,'check badge only on selected (booth) chip');
-  ok(await p.evaluate(()=>JSON.parse(document.querySelector('input[name=payload]').value).mode)==='booth','payload mode=booth');
-  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow (after pick)');
-  if(rm==='reduce')await p.screenshot({path:`${OUT}/picker-${w}-after-pick-booth.png`,animations:'disabled'});
-  // arrow again keeps focus in compact
-  await p.keyboard.press('ArrowRight');await p.waitForTimeout(300);a=await active(p);ok(a.value==='globe'&&a.inCompact&&a.checked,'ArrowRight in switcher -> globe, focus retained',JSON.stringify(a));
-  ok(await p.evaluate(()=>{const j=JSON.parse(document.querySelector('input[name=payload]').value);return j.mode==='globe'&&!j.xmasBooth&&!!j.globe;}),'payload globe, no booth key');
-  await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.waitForTimeout(300);a=await active(p);ok(a.value==='tree'&&a.checked,'ArrowLeft x2 -> tree',JSON.stringify(a));
-  ok(await p.evaluate(()=>{const j=JSON.parse(document.querySelector('input[name=payload]').value);return j.mode==='tree'&&!!j.tree&&!j.globe&&!j.xmasBooth;}),'payload tree, no globe/booth key');
-  ok(await p.locator('.xt--contained').waitFor({state:'attached',timeout:15000}).then(()=>true).catch(()=>false),'tree mode form/preview rendered');
-  // click chips
-  for(const [m,legend] of [['globe','ฉากในลูกแก้ว'],['booth',null],['tree',null]]){
-    await p.locator(`.xmas-modes-compact label:has(input[value="${m}"])`).click();await p.waitForTimeout(250);
-    ok(await p.evaluate(()=>JSON.parse(document.querySelector('input[name=payload]').value).mode)===m,'click chip -> payload mode '+m);
-    ok(await p.locator(`.xmas-modes-compact input[value="${m}"]`).isChecked(),'chip '+m+' checked');
-    if(legend)ok(await p.getByText(legend,{exact:true}).first().isVisible(),'globe form shows '+legend);
-    if(m==='booth')ok(await p.locator('.xmas-booth-slot').first().isVisible(),'booth form shows photo slots');
+  // sub-pages: only that mode's form, no switcher, back link, payload mode from first render
+  for(const [m,label] of MODES){
+    await p.goto(base+'/create/xmas');await p.locator('.xmas-scene-picker').waitFor();
+    await p.locator(`a.xmas-scene-option[href="/create/xmas/${m}"]`).click();await p.locator(READY(m)).waitFor();
+    ok(p.url().endsWith('/create/xmas/'+m),'click object -> /create/xmas/'+m);
+    ok(await payloadMode(p)===m,m+': payload mode from first render');
+    ok(await p.locator('.xmas-scene-picker:visible').count()===0&&await p.locator('.xmas-modes-compact:visible,.xmas-mode-chip:visible,input[name="xmas-mode"]:visible').count()===0,m+': no scene, no switcher');
+    ok((await p.locator('h1:visible').innerText()).includes(m==='globe'?'ลูกแก้วหิมะ':label),m+': heading names the activity');
+    const back=p.getByRole('link',{name:'← กลับไปงานคริสต์มาส'});ok(await back.getAttribute('href')==='/create/xmas'&&(await back.boundingBox()).height>=44,m+': back link -> /create/xmas, >=44px');
+    ok(await p.evaluate(()=>document.querySelector('[data-season="xmas"]')!==null),m+': christmas skin wrapper');
+    if(m==='globe')ok(await p.getByRole('heading',{name:'หน้าตา'}).isVisible()&&await p.locator('.creator-workspace:visible,.activity-step-nav:visible').count()===0&&await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),'globe: make form with look choices, full-screen (no scrapbook workspace)');
+    if(m==='booth')ok(await p.locator('.bt-cam').isVisible()&&await p.locator('.creator-workspace:visible').count()===0,'booth opens straight into the camera stage (no scrapbook workspace)');
+    if(m==='tree')ok(await p.locator('.xt--editor').waitFor({state:'attached',timeout:15000}).then(()=>true).catch(()=>false)&&await p.locator('.creator-workspace:visible,.site-header:visible').count()===0&&await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),'tree: full-screen editor scene (no scrapbook workspace/site header, no page scroll)');
+    ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),m+': no horizontal overflow');
+    if(rm==='reduce')await p.screenshot({path:`${OUT}/picker-${w}-sub-${m}.png`,fullPage:true,animations:'disabled'});
+    await back.click();await p.locator('.xmas-scene-picker').waitFor();ok(p.url().endsWith('/create/xmas'),m+': back link returns to event page');
   }
-  const chips=await rect(p,'.xmas-mode-chip');ok(chips.every(r=>Math.abs(r.h-chips[0].h)<2||w<700)&&chips.every(r=>r.h>=44),'chips >=44px, equal row',JSON.stringify(chips.map(r=>Math.round(r.h))));
-  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow (switcher)');
-  // home deep links: ?mode=<valid> skips the scene picker; invalid/missing keeps it
-  for(const m of ['tree','booth','globe']){
-    await p.goto(base+'/create/xmas?mode='+m);await p.locator('.creator-workspace').waitFor();
-    ok(await p.locator('.xmas-scene-picker').count()===0,'?mode='+m+' skips scene picker');
-    ok(await p.evaluate(()=>JSON.parse(document.querySelector('input[name=payload]').value).mode)===m,'?mode='+m+' payload mode');
-    ok(await p.locator(`.xmas-modes-compact input[value="${m}"]`).isChecked(),'?mode='+m+' compact chip checked');
+  // legacy ?mode= URLs redirect to the sub-pages; invalid mode shows the event page
+  for(const [m] of MODES){
+    await p.goto(base+'/create/xmas?mode='+m);await p.locator(READY(m)).waitFor();
+    ok(new URL(p.url()).pathname==='/create/xmas/'+m,'?mode='+m+' redirects to sub-page',p.url());
+    ok(await payloadMode(p)===m,'?mode='+m+' payload mode');
   }
-  await p.goto(base+'/create/xmas?mode=zzz');await p.locator('.xmas-scene-picker').waitFor();ok(await p.locator('.creator-workspace').count()===0,'?mode=zzz keeps scene picker');
-  // mouse-click pick on a fresh load
-  await p.goto(base+'/create/xmas');await p.locator('.xmas-scene-picker').waitFor();await eager(p);
-  await p.locator('.xmas-scene-option').nth(2).click();await p.waitForTimeout(rm==='reduce'?300:100);if(rm!=='reduce')await settle(p);
-  ok(await p.evaluate(()=>JSON.parse(document.querySelector('input[name=payload]').value).mode)==='globe','mouse click on 3rd object -> globe');
-  a=await active(p);ok(a.value==='globe'&&a.inCompact,'focus on chosen chip after mouse pick',JSON.stringify(a));
-  const sv2=await p.evaluate(()=>({top:Math.round(document.querySelector('.creator-settings').getBoundingClientRect().top),y:Math.round(scrollY)}));ok(sv2.top>=-2&&sv2.top<h*0.6,'scrolled to form after mouse pick',JSON.stringify(sv2));
-  if(rm==='reduce')await p.screenshot({path:`${OUT}/picker-${w}-after-pick-globe.png`,animations:'disabled'});
-  // step nav back to step 0 after having chosen: scene does not return, mode kept
-  await p.locator('.activity-step-actions button').last().click();await p.locator('.activity-step-nav button').first().click();
-  ok(await p.locator('.xmas-scene-picker').count()===0&&await p.locator('.xmas-modes-compact input[value="globe"]').isChecked(),'step 1 -> step 0: switcher w/ mode kept, scene not re-shown');
+  await p.goto(base+'/create/xmas?mode=zzz');await p.locator('.xmas-scene-picker').waitFor();ok(new URL(p.url()).pathname==='/create/xmas'&&await p.locator('.creator-workspace:visible').count()===0,'?mode=zzz stays on event page',p.url());
+  ok((await p.goto(base+'/create/xmas/zzz')).status()===404,'/create/xmas/zzz -> 404');
+  // globe: make form -> preview -> edit keeps the typed values and the mode
+  await p.goto(base+'/create/xmas/globe');await p.locator('.gg-make').waitFor();
+  await p.getByLabel('ชื่อผู้ส่ง').fill('QA');await p.getByRole('button',{name:'เติมไอเดียให้กล่องที่ว่าง'}).click();await p.getByRole('button',{name:'ดูลูกแก้วของคุณ'}).click();await p.locator('.gg-canvas').waitFor();
+  ok(await p.locator('.gg-make:visible').count()===0,'globe preview replaces the make form');
+  await p.getByRole('button',{name:'← แก้ไข'}).click();await p.locator('.gg-make').waitFor();
+  ok(await payloadMode(p)==='globe'&&await p.getByLabel('ชื่อผู้ส่ง').inputValue()==='QA'&&await p.locator('.xmas-scene-picker:visible').count()===0,'preview -> edit keeps globe and the typed values, no scene');
   await ctx.close();
  }
 }

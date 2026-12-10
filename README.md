@@ -2,11 +2,11 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Gift activities
 
-The scrapbook catalogue offers two live gifts: krathong (`/create/krathong`) and Christmas (`/create/xmas`, a wrapped gift with a snow globe; the 3D tree and Christmas booth are planned). Other gift types were removed; their old links return 404.
+The scrapbook catalogue offers two live gifts: krathong (`/create/krathong`) and Christmas (`/create/xmas`: a snow globe with secret presents, a Christmas tree and a photo booth). Other gift types were removed; their old links return 404.
 
 Creation uses the existing `create_gift` RPC, `/g/[slug]`, counts, QR/share sheet, and Open Graph route. Model scenes export PNG (including a QR gift card on saved recipient links) and a rotating WebM video.
 
-`lib/gift-engines/cake-builder.js` and `cake-schema.js` are captured source factories kept because the Christmas gift box reuses the vendored `cakeBox`. `cake.js` maps their fixed Three.js dependencies to the installed library; it does not load the source site's application runtime or services. Origin and SHA-256 records are in `lib/gift-engines/source-manifest.json`.
+`lib/gift-engines/cake-builder.js` and `cake-schema.js` are captured source factories that nothing imports since the wrapped-box snow globe was replaced (candidates for removal). `cake.js` maps their fixed Three.js dependencies to the installed library; it does not load the source site's application runtime or services. Origin and SHA-256 records are in `lib/gift-engines/source-manifest.json`.
 
 ### Database prerequisite
 
@@ -29,7 +29,7 @@ node scripts/qa-activities-browser.mjs
 node scripts/qa-activity-layout.mjs
 ```
 
-This checks the Christmas create/share/unbox flow, the krathong pages, and mobile layouts without writing to a real database. Stop the fixture server after QA. These fixtures do not replace live verification of the reviewed SQL migration.
+This checks the Christmas create/share/open flow (snow globe, tree, booth), the krathong pages, and mobile layouts without writing to a real database. Stop the fixture server after QA. These fixtures do not replace live verification of the reviewed SQL migration.
 
 Assets are self-hosted under `public/gift-assets/`, with source and checksums in `provenance.json`. The original website's application runtime and services are not loaded. The viewer releases replaced geometry and disposes its resources on unmount.
 

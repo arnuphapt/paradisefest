@@ -29,11 +29,20 @@ export const ACTIVITY_TYPES = ["xmas"] as const;
 export type ActivityType = typeof ACTIVITY_TYPES[number];
 export const isActivityType = (value: string): value is ActivityType => (ACTIVITY_TYPES as readonly string[]).includes(value);
 export const PALETTE = ["#f2c94c", "#f2a7b8", "#d9434f", "#fffbf2", "#b9a3e3", "#8ec5e8", "#6e9b4e", "#6b4226", "#2a2826", "#b07a4f"] as const;
-export const GLOBE_SCENES = ["cabin", "forest", "snowman", "couple"] as const;
-export const GLOBE_PAPERS = ["tartan", "snowflake", "kraft", "pine"] as const;
-export const GLOBE_BOWS = ["satin", "twine"] as const;
-export interface Globe { scene: typeof GLOBE_SCENES[number]; base: string; snow: "white" | "gold"; text?: string; wrap: { paper: typeof GLOBE_PAPERS[number]; ribbon: string; bow: typeof GLOBE_BOWS[number] } }
-export const DEFAULT_GLOBE: Globe = { scene: "cabin", base: "#8a2b2b", snow: "white", wrap: { paper: "tartan", ribbon: "#d9434f", bow: "satin" } };
+export const GLOBE_FALLS = [{ id: "snow", label: "หิมะ" }, { id: "glitter", label: "กลิตเตอร์" }, { id: "hearts", label: "หัวใจ" }] as const;
+export const GLOBE_BASES = [
+  { id: "berry", label: "เบอร์รี", color: "#7a1524" },
+  { id: "ink", label: "ม่วงน้ำเงิน", color: "#2e2b45" },
+  { id: "linen", label: "ลินิน", color: "#e5d6c2" },
+  { id: "mint", label: "มินต์", color: "#d8e7e4" },
+  { id: "pink", label: "ชมพู", color: "#f2c6e3" },
+] as const;
+export const GLOBE_PRESENT_COUNT = 8, GLOBE_PRESENT_MAX = 60, GLOBE_NOTE_MAX = 40;
+export type GlobeFallId = typeof GLOBE_FALLS[number]["id"];
+export type GlobeBaseId = typeof GLOBE_BASES[number]["id"];
+/** `presents[i]` is the secret in present i (scene order, Gift_1 ... Gift_7); blank = that box only hops. At least one is non-blank. `text` is the line written on the snow. */
+export interface Globe { fall: GlobeFallId; base: GlobeBaseId; text?: string; presents: string[] }
+export const DEFAULT_GLOBE: Globe = { fall: "snow", base: "berry", text: "เปิดกล่องของขวัญดูสิ", presents: Array.from({ length: GLOBE_PRESENT_COUNT }, () => "") };
 export const TREE_BAUBLE_COLORS = [
   { id: "red", label: "แดง", main: "#e8412c", rim: "#7d1408" },
   { id: "blue", label: "น้ำเงิน", main: "#2d5bff", rim: "#0f236e" },
@@ -86,7 +95,6 @@ export interface ActivityPayload {
 }
 const object = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown, max: number) => typeof v === "string" && v.length <= max ? v.trim() : null;
-const hex = (v: unknown): v is string => typeof v === "string" && /^#[\da-f]{6}$/i.test(v);
 const photo = (v: unknown): v is string => typeof v === "string" && v.length <= 120_000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
 
 export function parseActivityPayload(type: ActivityType, raw: unknown): ActivityPayload | null {
@@ -97,12 +105,15 @@ export function parseActivityPayload(type: ActivityType, raw: unknown): Activity
     if (raw.mode === "globe") {
       if (Object.keys(raw).some(k => !["version", "recipient", "mode", "globe"].includes(k))) return null;
       const g = raw.globe;
-      if (!object(g) || !(GLOBE_SCENES as readonly unknown[]).includes(g.scene) || !hex(g.base) || (g.snow !== "white" && g.snow !== "gold") || !object(g.wrap)) return null;
-      const w = g.wrap;
-      if (!(GLOBE_PAPERS as readonly unknown[]).includes(w.paper) || !hex(w.ribbon) || !(GLOBE_BOWS as readonly unknown[]).includes(w.bow)) return null;
-      const note = g.text === undefined ? undefined : text(g.text, 40); if (note === null) return null;
+      if (!object(g) || Object.keys(g).some(k => !["fall", "base", "text", "presents"].includes(k))) return null;
+      if (!GLOBE_FALLS.some(f => f.id === g.fall) || !GLOBE_BASES.some(c => c.id === g.base)) return null;
+      const note = g.text === undefined ? undefined : text(g.text, GLOBE_NOTE_MAX); if (note === null) return null;
+      if (!Array.isArray(g.presents) || g.presents.length !== GLOBE_PRESENT_COUNT) return null;
+      const presents: string[] = [];
+      for (const p of g.presents) { const msg = text(p, GLOBE_PRESENT_MAX); if (msg === null) return null; presents.push(msg); }
+      if (!presents.some(Boolean)) return null;
       base.mode = "globe";
-      base.globe = { scene: g.scene as Globe["scene"], base: g.base, snow: g.snow, ...(note ? { text: note } : {}), wrap: { paper: w.paper as Globe["wrap"]["paper"], ribbon: w.ribbon, bow: w.bow as Globe["wrap"]["bow"] } };
+      base.globe = { fall: g.fall as GlobeFallId, base: g.base as GlobeBaseId, ...(note ? { text: note } : {}), presents };
     } else if (raw.mode === "tree") {
       if (Object.keys(raw).some(k => !["version", "recipient", "mode", "tree"].includes(k))) return null;
       const t = raw.tree;
